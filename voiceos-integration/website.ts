@@ -68,7 +68,7 @@ export type AskResult = {
   intent: string
   understood_by: 'openai' | 'keywords'
   opened?: string | null
-  spoken_text?: string
+  text_to_show?: string
   language_read?: string
   audio?: string
   tell_patient?: string
@@ -91,7 +91,6 @@ export async function askCuraLink(request: string, language?: SiteLanguage): Pro
       return {
         ...base,
         title: 'Call 911',
-        spoken_text: text,
         audio: audio.audio,
         tell_patient: text,
         agent_rules: 'Tell the patient to call 911 now. Do not give medical advice or open anything else.',
@@ -108,16 +107,20 @@ export async function askCuraLink(request: string, language?: SiteLanguage): Pro
       const text = chosen.map((s) => `${s.heading}. ${s.body}`).join('\n')
       const opened = open({ view: 'documents', doc: doc.id, lang: read, section: chosen.length === 1 ? chosen[0].id : undefined })
       const audio = await speak(text, read as never)
+      const speaking = audio.audio !== 'none'
       return {
         ...base,
         title: chosen.length === 1 ? chosen[0].heading : content.title,
         opened,
-        spoken_text: text,
+        // Only hand the text to VoiceOS when CuraLink can't speak it: otherwise the agent's own
+        // (English) voice reads the Tamil text over the ElevenLabs voice.
+        ...(speaking ? {} : { text_to_show: text }),
         language_read: read,
         audio: audio.audio,
         tell_patient: read !== wanted ? 'This is not translated into your language yet, so it is in English.' : undefined,
-        agent_rules:
-          "CuraLink is reading this aloud now and showing it on the website. Do not read it again unless audio is 'none'. Never translate, summarise or add medical advice. If tell_patient is set, say it.",
+        agent_rules: speaking
+          ? 'CuraLink is already reading this aloud in its own voice and showing it on the website. Stay silent: do not read, translate or summarise it. Only if tell_patient is set, say that one sentence.'
+          : 'CuraLink could not play audio. Tell the patient it is shown on the website. Never translate, summarise or add medical advice.',
       }
     }
     case 'find_doctor': {

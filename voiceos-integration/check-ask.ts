@@ -9,11 +9,11 @@ await client.connect(
   new StdioClientTransport({
     command: 'node',
     args: [join(import.meta.dir, 'dist', 'server.mjs')],
-    env: { PATH: process.env.PATH!, CURALINK_AUDIO: 'off', CURALINK_OPEN: 'print' },
+    env: { PATH: process.env.PATH!, CURALINK_AUDIO: process.env.CURALINK_AUDIO ?? 'off', CURALINK_OPEN: 'print' },
   }),
 )
 const [request, language] = process.argv.slice(2)
 const res: any = await client.callTool({ name: 'ask_curalink', arguments: { request, ...(language ? { language } : {}) } })
-const { _voiceos_glance, agent_rules, spoken_text, ...out } = JSON.parse(res.content[0].text)
-console.log(JSON.stringify({ ...out, spoken: spoken_text?.slice(0, 70) }))
+const { _voiceos_glance, agent_rules, text_to_show, ...out } = JSON.parse(res.content[0].text)
+console.log(JSON.stringify({ ...out, shown: text_to_show?.slice(0, 70) }))
 await client.close()

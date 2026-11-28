@@ -49,7 +49,7 @@ try {
   }
   // Follow-up: Tamil text is read verbatim, and a taken slot is never re-booked.
   const read: any = await client.callTool({ name: 'read_follow_up', arguments: { language: 'ta' } })
-  assert.equal(JSON.parse(read.content[0].text).text, sections['follow-up'].body.ta)
+  assert.equal(JSON.parse(read.content[0].text).text, sections['follow-up'].body.ta) // audio off: text is shown
   const fallback: any = await client.callTool({ name: 'read_follow_up', arguments: { section: 'warning-signs', language: 'ta' } })
   const fb = JSON.parse(fallback.content[0].text)
   assert.equal(fb.language_read, 'en')
@@ -62,7 +62,7 @@ try {
   const asked = JSON.parse(ask.content[0].text)
   assert.equal(asked.intent, 'read_document')
   assert.equal(asked.language_read, 'ta')
-  assert.match(asked.spoken_text, /பரிந்துரை/)
+  assert.match(asked.text_to_show, /பரிந்துரை/)
   const urgent: any = await client.callTool({ name: 'ask_curalink', arguments: { request: 'I have chest pain' } })
   assert.equal(JSON.parse(urgent.content[0].text).intent, 'emergency')
   console.log('ok follow-up checks')

@@ -60,3 +60,16 @@ export function confirmAction(title: string, message: string, button: string): P
     )
   })
 }
+
+/**
+ * Standalone only: re-read the voice keys from frontend/.env.local, replacing loaded ones, so a
+ * new ElevenLabs or OpenAI key works without restarting VoiceOS.
+ */
+export function refreshVoiceKeys() {
+  const file = join(ROOT, '..', 'frontend', '.env.local')
+  if (!standalone || !existsSync(file)) return
+  for (const line of readFileSync(file, 'utf8').split('\n')) {
+    const match = line.match(/^\s*(ELEVENLABS_API_KEY|ELEVENLABS_VOICE_ID|OPENAI_API_KEY)\s*=\s*(.*?)\s*$/)
+    if (match && match[2]) process.env[match[1]] = match[2].replace(/^["']|["']$/g, '')
+  }
+}

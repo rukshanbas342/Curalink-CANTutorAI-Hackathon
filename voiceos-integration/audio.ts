@@ -10,6 +10,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Lang } from './followup'
+import { refreshVoiceKeys } from './runtime'
 
 export type AudioSource = 'elevenlabs' | 'openai' | 'mac-voice' | 'none'
 
@@ -102,6 +103,7 @@ export async function speak(text: string, lang: Lang | string, slow = false): Pr
   if (process.env.CURALINK_AUDIO === 'off') return { audio: 'none', note: 'Audio is turned off.' }
   if (process.platform !== 'darwin') return { audio: 'none', note: 'Audio playback needs macOS.' }
   stopAudio()
+  refreshVoiceKeys()
   let note: string | undefined
   const key = process.env.ELEVENLABS_API_KEY?.trim()
   if (key) {

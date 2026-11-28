@@ -38,11 +38,10 @@ Pick an area, work on files in that area, and you'll rarely conflict with anyone
 git clone https://github.com/rukshanbas342/Curalink-CANTutorAI-Hackathon.git
 cd Curalink-CANTutorAI-Hackathon/frontend
 npx pnpm@10.34.3 install        # or `pnpm install` if you have pnpm
-cp .env.example .env.local      # optional: add Supabase URL and anon key (ask Rukshan)
 npx pnpm@10.34.3 dev            # http://localhost:8443
 ```
 
-Without `.env.local` the site runs on demo data. For the VoiceOS integration, see [voiceos-integration/README.md](voiceos-integration/README.md).
+The shared Supabase URL and publishable key are already in `frontend/.env`, so no setup is needed. To use different values on your machine only, copy `.env.example` to `.env.local` (it overrides `.env` and is never committed). For the VoiceOS integration, see [voiceos-integration/README.md](voiceos-integration/README.md).
 
 ## Workflow
 
@@ -65,6 +64,7 @@ Every merge to `main` goes live on the website within about a minute.
 
 ## Secrets and data
 
-- Never commit `.env.local` or any key. Git ignores `.env*` files except `.env.example`.
+- `frontend/.env` is committed on purpose and holds only the **public** Supabase URL and **publishable** key (Supabase: "can be safely shared publicly"). Data is protected by Row Level Security, not by hiding this key.
+- Never commit `.env.local`, a `sb_secret_` / service_role key, a database password, or a connection string. Git ignores `.env*` files except `.env` and `.env.example` in `frontend/`.
 - The website may use only the Supabase **anon / publishable** key. The **service_role** key never goes in `frontend/`.
 - Use fictional patients only. Don't speak or type real health information into VoiceOS or the site.

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "tools": {
+    "get_checkin": { "args": { "patient_id": "B" }, "expectedGlanceBlocks": 3 },
+    "submit_checkin": {
+      "args": {
+        "patient_id": "B",
+        "adherence": "taken",
+        "dizziness": "yes",
+        "chest_pain_or_breathing": "no",
+        "patient_words": "J'ai pris mon médicament, mais j'ai des étourdissements.",
+        "english_summary": "I took my medication, but I feel dizzy."
+      },
+      "expectedGlanceBlocks": 2
+    },
+    "list_alerts": { "args": {}, "expectedGlanceBlocks": 2 }
+  }
+}

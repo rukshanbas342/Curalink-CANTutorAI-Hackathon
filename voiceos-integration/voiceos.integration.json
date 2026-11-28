@@ -1,0 +1,262 @@
+{
+  "schemaVersion": 1,
+  "id": "dev.runs-on.curalink",
+  "version": "0.1.0",
+  "name": "CuraLink",
+  "summary": "Multilingual post-discharge check-ins by voice (demo data only).",
+  "publisher": {
+    "id": "curalink",
+    "name": "CuraLink team"
+  },
+  "runtime": {
+    "kind": "local-mcp",
+    "command": "bun",
+    "args": [
+      "server.ts"
+    ]
+  },
+  "asr": {
+    "vocabulary": [
+      "CuraLink",
+      "Metformin",
+      "Lisinopril",
+      "Atorvastatin"
+    ]
+  },
+  "tools": [
+    {
+      "name": "get_checkin",
+      "title": "Start a check-in",
+      "description": "Get a patient's approved medication and follow-up questions in their language. Use when the user asks to start or begin a CuraLink check-in.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "patient_id": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C"
+            ],
+            "description": "Demo patient: A speaks English, B French, C Tamil."
+          }
+        }
+      }
+    },
+    {
+      "name": "submit_checkin",
+      "title": "Save check-in",
+      "description": "Save a patient's CuraLink check-in answers. Use only after the patient has answered all three questions; ask for any missing answer and never guess.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "patient_id": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C"
+            ],
+            "description": "Demo patient: A speaks English, B French, C Tamil."
+          },
+          "adherence": {
+            "type": "string",
+            "enum": [
+              "taken",
+              "missed",
+              "unsure"
+            ],
+            "description": "Whether the patient took the medication as scheduled."
+          },
+          "dizziness": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no",
+              "unsure"
+            ],
+            "description": "Whether the patient reports dizziness."
+          },
+          "chest_pain_or_breathing": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no",
+              "unsure"
+            ],
+            "description": "Whether the patient reports chest pain or trouble breathing."
+          },
+          "patient_words": {
+            "type": "string",
+            "description": "The patient's own words in their original language, not translated."
+          },
+          "english_summary": {
+            "type": "string",
+            "description": "Faithful English translation of what the patient said. No diagnosis or advice."
+          }
+        },
+        "required": [
+          "patient_id",
+          "adherence",
+          "dizziness",
+          "chest_pain_or_breathing",
+          "patient_words",
+          "english_summary"
+        ]
+      },
+      "confirmation": {
+        "schemaVersion": 1,
+        "root": {
+          "type": "card",
+          "title": "Confirm check-in",
+          "children": [
+            {
+              "type": "select",
+              "bind": "{{patient_id}}",
+              "label": "Patient",
+              "required": true,
+              "options": [
+                {
+                  "label": "A",
+                  "value": "A"
+                },
+                {
+                  "label": "B",
+                  "value": "B"
+                },
+                {
+                  "label": "C",
+                  "value": "C"
+                }
+              ]
+            },
+            {
+              "type": "select",
+              "bind": "{{adherence}}",
+              "label": "Medication",
+              "required": true,
+              "options": [
+                {
+                  "label": "Taken",
+                  "value": "taken"
+                },
+                {
+                  "label": "Missed",
+                  "value": "missed"
+                },
+                {
+                  "label": "Unsure",
+                  "value": "unsure"
+                }
+              ]
+            },
+            {
+              "type": "select",
+              "bind": "{{dizziness}}",
+              "label": "Dizziness",
+              "required": true,
+              "options": [
+                {
+                  "label": "Yes",
+                  "value": "yes"
+                },
+                {
+                  "label": "No",
+                  "value": "no"
+                },
+                {
+                  "label": "Unsure",
+                  "value": "unsure"
+                }
+              ]
+            },
+            {
+              "type": "select",
+              "bind": "{{chest_pain_or_breathing}}",
+              "label": "Chest pain / breathing",
+              "required": true,
+              "options": [
+                {
+                  "label": "Yes",
+                  "value": "yes"
+                },
+                {
+                  "label": "No",
+                  "value": "no"
+                },
+                {
+                  "label": "Unsure",
+                  "value": "unsure"
+                }
+              ]
+            },
+            {
+              "type": "textField",
+              "bind": "{{patient_words}}",
+              "label": "Your words",
+              "required": true,
+              "multiline": true
+            },
+            {
+              "type": "textField",
+              "bind": "{{english_summary}}",
+              "label": "English summary",
+              "required": true,
+              "multiline": true
+            }
+          ],
+          "footer": [
+            {
+              "type": "actions",
+              "items": [
+                {
+                  "label": "Cancel",
+                  "role": "cancel"
+                },
+                {
+                  "label": "Save check-in",
+                  "role": "confirm",
+                  "color": "accent"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "list_alerts",
+      "title": "Review flagged patients",
+      "description": "List flagged CuraLink check-ins for a practitioner. Use when the user asks who needs review or follow-up.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  ],
+  "intents": [
+    {
+      "name": "show_alerts",
+      "tool": "list_alerts",
+      "description": "A practitioner wants to see which CuraLink patients need review. Not for starting or saving a check-in.",
+      "utterances": {
+        "en": [
+          "Who needs review today",
+          "Show CuraLink alerts"
+        ],
+        "fr": [
+          "Qui a besoin d'un suivi",
+          "Montre les alertes CuraLink"
+        ],
+        "ta": [
+          "CuraLink எச்சரிக்கைகளைக் காட்டு"
+        ]
+      },
+      "response": {
+        "en": "Here are the flagged check-ins.",
+        "fr": "Voici les suivis signalés.",
+        "ta": "கவனிக்க வேண்டிய பதில்கள் இதோ."
+      }
+    }
+  ]
+}

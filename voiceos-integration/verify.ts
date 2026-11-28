@@ -1,0 +1,49 @@
+// Smoke test: starts the server like VoiceOS does and calls every tool.
+// Uses a temporary data file, so demo data is not touched.
+import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
+import { applyRules } from './store'
+import manifest from './voiceos.integration.json'
+import preview from './voiceos.integration.preview.json'
+
+const base = { patient_id: 'A', adherence: 'taken', dizziness: 'no', chest_pain_or_breathing: 'no', patient_words: 'x', english_summary: 'x' } as const
+assert.equal(applyRules(base).priority, 'none')
+assert.equal(applyRules({ ...base, adherence: 'missed' }).priority, 'review')
+assert.equal(applyRules({ ...base, dizziness: 'unsure' }).priority, 'review')
+assert.equal(applyRules({ ...base, chest_pain_or_breathing: 'yes', adherence: 'missed' }).priority, 'urgent')
+
+const dir = mkdtempSync(join(tmpdir(), 'curalink-'))
+const client = new Client({ name: 'verify', version: '1.0.0' })
+try {
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: ['server.ts'],
+      cwd: import.meta.dir,
+      env: { CURALINK_DATA_FILE: join(dir, 'checkins.json') },
+    }),
+  )
+  const { tools } = await client.listTools()
+  assert.deepEqual(tools.map((t) => t.name).sort(), manifest.tools.map((t) => t.name).sort())
+  for (const t of manifest.tools) {
+    const served = tools.find((s) => s.name === t.name)!
+    assert.deepEqual(Object.keys(served.inputSchema.properties ?? {}).sort(), Object.keys(t.inputSchema.properties).sort(), t.name)
+    const fixture = preview.tools[t.name as keyof typeof preview.tools]
+    const res: any = await client.callTool({ name: t.name, arguments: fixture.args })
+    assert.ok(!res.isError, `${t.name}: ${res.content[0].text}`)
+    const out = JSON.parse(res.content[0].text)
+    assert.equal(out._voiceos_glance.blocks.length, fixture.expectedGlanceBlocks, t.name)
+    if (t.name === 'list_alerts') assert.equal(out.total, 1)
+    console.log(`ok ${t.name}`)
+  }
+  const bad: any = await client.callTool({ name: 'submit_checkin', arguments: { patient_id: 'A' } }).catch(() => ({ isError: true }))
+  assert.ok(bad.isError, 'incomplete check-in must be rejected')
+  console.log('All checks passed.')
+} finally {
+  await client.close()
+  rmSync(dir, { recursive: true, force: true })
+}

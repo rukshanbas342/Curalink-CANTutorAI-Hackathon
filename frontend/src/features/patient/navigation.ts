@@ -6,7 +6,8 @@ export type PatientView =
   | "medications"
   | "carePlan"
   | "documents"
-  | "checkin";
+  | "checkin"
+  | "settings";
 
 export type AppointmentTab = "mine" | "find" | "saved";
 

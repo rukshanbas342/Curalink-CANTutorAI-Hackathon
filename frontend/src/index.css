@@ -53,3 +53,187 @@
     animation: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Patient accessibility modes (Settings page). Applied on the patient app root
+   (.curalink-patient) through data-* attributes, so the doctor view is unaffected.
+   Named Tailwind colours are CSS variables and are remapped here; the few custom
+   hex colours are overridden one by one. Solid button colours (teal-600..900,
+   red-600/700) keep white text readable in every mode, so they are left as they are.
+   --------------------------------------------------------------------------- */
+
+/* Dark theme */
+.curalink-patient[data-theme="dark"] {
+  color-scheme: dark;
+  background-color: #0b1513;
+  color: #e3ece9;
+  --color-slate-50: #172522;
+  --color-slate-100: #1f302c;
+  --color-slate-200: #2c403b;
+  --color-slate-300: #3d544e;
+  --color-slate-400: #6f8682;
+  --color-slate-500: #97aaa5;
+  --color-slate-600: #b5c4c0;
+  --color-slate-700: #cbd7d4;
+  --color-slate-800: #dde6e3;
+  --color-slate-900: #eef3f2;
+  --color-slate-950: #000000;
+  --color-amber-50: #33290f;
+  --color-amber-100: #3d3112;
+  --color-amber-200: #5a4716;
+  --color-amber-800: #fcd88a;
+  --color-amber-900: #fde3a7;
+  --color-amber-950: #fef0cc;
+  --color-red-50: #3a1719;
+  --color-red-100: #451b1e;
+  --color-red-200: #6b2a2e;
+  --color-red-800: #fca5a5;
+  --color-red-900: #fecaca;
+  --color-red-950: #fee2e2;
+  --color-orange-50: #3a2212;
+  --color-orange-100: #452815;
+  --color-orange-200: #6b3d1d;
+  --color-orange-800: #fdba8c;
+  --color-orange-900: #fed7aa;
+  --color-orange-950: #ffedd5;
+  --color-rose-50: #3a1622;
+}
+.curalink-patient[data-theme="dark"] :is(.bg-white, .bg-white\/95) {
+  background-color: #12201d;
+}
+.curalink-patient[data-theme="dark"] .border-white {
+  border-color: #12201d;
+}
+.curalink-patient[data-theme="dark"]
+  :is(.text-teal-700, .text-teal-800, .text-teal-900, .text-teal-950, .text-\[\#08745d\]) {
+  color: #8fdcca;
+}
+.curalink-patient[data-theme="dark"] .bg-teal-50 {
+  background-color: #163631;
+}
+.curalink-patient[data-theme="dark"] .bg-teal-100 {
+  background-color: #1d443d;
+}
+.curalink-patient[data-theme="dark"] :is(.border-teal-100, .border-teal-200, .border-teal-300) {
+  border-color: #2e5a51;
+}
+.curalink-patient[data-theme="dark"] .text-red-700 {
+  color: #fca5a5;
+}
+.curalink-patient[data-theme="dark"] .text-rose-600 {
+  color: #fda4af;
+}
+.curalink-patient[data-theme="dark"] .text-\[\#233b35\] {
+  color: #e3ece9;
+}
+.curalink-patient[data-theme="dark"]
+  :is(
+    .bg-\[\#f3faf8\],
+    .bg-\[\#edf5f0\],
+    .bg-\[\#f0f7f5\],
+    .bg-\[\#eef7f2\],
+    .bg-\[\#eaf3ee\],
+    .bg-\[\#e5f2ec\],
+    .bg-\[\#e3ebe5\],
+    .bg-\[\#f4f7f5\],
+    .bg-\[\#f8faf9\],
+    .bg-\[\#fcfdfc\],
+    .bg-\[\#edf8f4\]
+  ) {
+  background-color: #152c27;
+}
+.curalink-patient[data-theme="dark"] .bg-\[\#d5eeea\] {
+  background-color: #1d3d37;
+}
+.curalink-patient[data-theme="dark"]
+  :is(
+    .border-\[\#e2e8e4\],
+    .border-\[\#e6e9e7\],
+    .border-\[\#dce5df\],
+    .border-\[\#dbe9e0\],
+    .border-\[\#d2e4d8\],
+    .border-\[\#cfdfd4\],
+    .border-\[\#bce3d9\]
+  ) {
+  border-color: #2c403b;
+}
+.curalink-patient[data-theme="dark"] img {
+  filter: brightness(0.92);
+}
+
+/* High contrast (light) */
+.curalink-patient[data-contrast="high"] {
+  --color-slate-100: #cbd5e1;
+  --color-slate-200: #94a3b8;
+  --color-slate-300: #64748b;
+  --color-slate-400: #475569;
+  --color-slate-500: #334155;
+  --color-slate-600: #1e293b;
+  --color-slate-700: #0f172a;
+}
+.curalink-patient[data-contrast="high"]
+  :is(.border-\[\#e2e8e4\], .border-\[\#e6e9e7\], .border-\[\#dce5df\], .border-\[\#d2e4d8\]) {
+  border-color: #64748b;
+}
+.curalink-patient[data-contrast="high"] :focus-visible {
+  outline-width: 4px;
+}
+
+/* High contrast + dark */
+.curalink-patient[data-theme="dark"][data-contrast="high"] {
+  background-color: #000000;
+  color: #ffffff;
+  --color-slate-100: #3a4f4a;
+  --color-slate-200: #6f8a84;
+  --color-slate-300: #8fa8a2;
+  --color-slate-400: #c7d3d0;
+  --color-slate-500: #dbe4e1;
+  --color-slate-600: #e8efed;
+  --color-slate-700: #f2f6f5;
+}
+.curalink-patient[data-theme="dark"][data-contrast="high"] :is(.bg-white, .bg-white\/95) {
+  background-color: #0a1311;
+}
+.curalink-patient[data-theme="dark"][data-contrast="high"]
+  :is(.border-\[\#e2e8e4\], .border-\[\#e6e9e7\], .border-\[\#dce5df\], .border-\[\#d2e4d8\]) {
+  border-color: #6f8a84;
+}
+.curalink-patient[data-theme="dark"][data-contrast="high"]
+  :is(.text-teal-700, .text-teal-800, .text-teal-900) {
+  color: #b5f0e2;
+}
+
+/* Wider reading spacing */
+.curalink-patient[data-spacing="wide"] {
+  letter-spacing: 0.03em;
+  word-spacing: 0.12em;
+}
+.curalink-patient[data-spacing="wide"] :is(p, li, dd, label, h1, h2, h3, h4, button, span) {
+  line-height: 1.85;
+}
+
+/* Reduced motion: chosen in Settings, or "Match my device" with the OS setting on */
+.curalink-patient[data-motion="reduce"] *,
+.curalink-patient[data-motion="reduce"] *::before,
+.curalink-patient[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .curalink-patient[data-motion="system"] *,
+  .curalink-patient[data-motion="system"] *::before,
+  .curalink-patient[data-motion="system"] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The logo PNG has a white background: show it as a rounded badge in dark mode. */
+.curalink-patient[data-theme="dark"] img[src$="curelink-heart.png"] {
+  border-radius: 0.75rem;
+  filter: none;
+}

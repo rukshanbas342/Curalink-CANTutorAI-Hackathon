@@ -6,6 +6,7 @@ import { Icon } from "../../components/Icon";
 import { Modal, button } from "../../components/ui";
 import { useI18n } from "../../i18n/I18nProvider";
 import {
+  BookingRequestError,
   DEMO_CLINIC,
   formatAppointment,
   localTimeZone,
@@ -37,10 +38,17 @@ export function BookingDialog({
   const [draft, setDraft] = useState<Appointment | null>(null);
   const [busy, setBusy] = useState(false);
   const [taken, setTaken] = useState<string[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    service.availability(doctor.id, new Date(), 5).then(setSlots, () => setSlots([]));
+    service
+      .availability(doctor.id, new Date(), 5)
+      .then(setSlots, () => setSlots([]))
+      .finally(() => setLoaded(true));
   }, [doctor.id, service]);
+  // Connected clinic slots carry their own time zone; the local demo uses the browser's.
+  const zoneOf = (slot?: Slot) => slot?.timeZone ?? localTimeZone();
 
   const days = useMemo(() => {
     const groups = new Map<string, Slot[]>();
@@ -51,25 +59,38 @@ export function BookingDialog({
     return [...groups.values()];
   }, [slots]);
 
-  const review = () =>
+  const review = () => {
+    const slot = slots.find((s) => s.startsAt === startsAt);
+    setError("");
     setDraft({
       id: `${doctor.id}-${startsAt}`,
       doctorId: doctor.id,
       clinician: doctor.name,
       clinic: DEMO_CLINIC,
       startsAt,
-      timeZone: localTimeZone(),
+      timeZone: zoneOf(slot),
       status: "draft",
+      slotId: slot?.id,
     });
+  };
 
   const confirm = async () => {
     if (!draft) return;
     setBusy(true);
+    setError("");
     try {
       const result = await service.request(draft);
       setDraft(result);
       if (result.status === "unavailable") setTaken((list) => [...list, result.startsAt]);
       if (result.status === "requested") onBooked(result);
+    } catch (e) {
+      setError(
+        t(
+          e instanceof BookingRequestError && e.code === "already_requested"
+            ? "book.alreadyRequested"
+            : "book.error",
+        ),
+      );
     } finally {
       setBusy(false);
     }
@@ -104,6 +125,11 @@ export function BookingDialog({
                   }
             }
           />
+          {error && (
+            <p role="alert" className="text-sm text-rose-700">
+              {error}
+            </p>
+          )}
           {draft.status === "requested" && (
             <button
               onClick={onViewAppointments}
@@ -113,7 +139,9 @@ export function BookingDialog({
               <Icon name="arrow" />
             </button>
           )}
-          <p className="text-xs text-slate-600">{t("appt.demoNotice")}</p>
+          <p className="text-xs text-slate-600">
+            {t(service.connected ? "appt.liveNotice" : "appt.demoNotice")}
+          </p>
         </div>
       ) : (
         <>
@@ -130,7 +158,14 @@ export function BookingDialog({
               </p>
             </div>
           </div>
-          <p className="text-sm text-slate-600 mt-5">{t("book.illustrative")}</p>
+          <p className="text-sm text-slate-600 mt-5">
+            {t(service.connected ? "book.connected" : "book.illustrative")}
+          </p>
+          {loaded && !slots.length && (
+            <p role="status" className="text-sm font-medium mt-4">
+              {t("book.noSlots")}
+            </p>
+          )}
           <h3 className="text-sm font-semibold mt-5 mb-3">{t("book.day")}</h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {days.map((group, i) => (
@@ -145,7 +180,7 @@ export function BookingDialog({
               >
                 {
                   formatAppointment(
-                    { startsAt: group[0].startsAt, timeZone: localTimeZone() },
+                    { startsAt: group[0].startsAt, timeZone: zoneOf(group[0]) },
                     locale,
                   ).shortDate
                 }
@@ -165,10 +200,8 @@ export function BookingDialog({
                   className={`${button} border disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 disabled:line-through ${startsAt === slot.startsAt ? "bg-teal-50 border-teal-700 text-teal-900" : "border-slate-200"}`}
                 >
                   {
-                    formatAppointment(
-                      { startsAt: slot.startsAt, timeZone: localTimeZone() },
-                      locale,
-                    ).time
+                    formatAppointment({ startsAt: slot.startsAt, timeZone: zoneOf(slot) }, locale)
+                      .time
                   }
                 </button>
               );

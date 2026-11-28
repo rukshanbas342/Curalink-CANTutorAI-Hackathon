@@ -2,6 +2,7 @@
 // Replaces the old FindCare screen and the standalone "Doctors" navigation item.
 import { useState } from "react";
 import { AppointmentConfirmation } from "../../components/appointments/AppointmentConfirmation";
+import { DemoSignIn } from "../../components/auth/DemoSignIn";
 import { DoctorCard } from "../../components/doctors/DoctorCard";
 import { DoctorFilters, type FilterChip } from "../../components/doctors/DoctorFilters";
 import { DoctorSearch } from "../../components/doctors/DoctorSearch";
@@ -34,6 +35,14 @@ import type { AppointmentTab } from "./navigation";
 
 export type DoctorFiltersState = { text: string; specialties: string[] };
 
+/** Demo account controls; omitted when Supabase is not configured. */
+export type AppointmentsAccount = {
+  name: string | null;
+  isClinician: boolean;
+  signIn: (email: string, password: string) => Promise<void>;
+  signOut: () => void;
+};
+
 export function AppointmentsPage({
   tab,
   onTabChange,
@@ -46,6 +55,9 @@ export function AppointmentsPage({
   onSpokenLanguagesChange,
   filters,
   onFiltersChange,
+  account,
+  loadError = false,
+  onRefresh,
 }: {
   tab: AppointmentTab;
   onTabChange: (tab: AppointmentTab) => void;
@@ -59,6 +71,9 @@ export function AppointmentsPage({
   onSpokenLanguagesChange: (codes: string[]) => void;
   filters: DoctorFiltersState;
   onFiltersChange: (filters: DoctorFiltersState) => void;
+  account?: AppointmentsAccount;
+  loadError?: boolean;
+  onRefresh?: () => void;
 }) {
   const { t, language, locale, nameOf } = useI18n();
   const [booking, setBooking] = useState<{ doctor: DirectoryDoctor; replacing?: string } | null>(
@@ -142,16 +157,56 @@ export function AppointmentsPage({
 
       {tab === "mine" && (
         <div className="space-y-4">
+          {account && (
+            <DemoSignIn
+              accountName={account.name}
+              emailPlaceholder="margaret@demo.curalink.test"
+              onSignIn={account.signIn}
+              onSignOut={account.signOut}
+              labels={{
+                title: t("account.title"),
+                intro: t("account.intro"),
+                email: t("account.email"),
+                password: t("account.password"),
+                signIn: t("account.signIn"),
+                signingIn: t("account.signingIn"),
+                signOut: t("account.signOut"),
+                signedIn: t("account.signedIn", { name: account.name ?? "" }),
+                error: t("account.error"),
+              }}
+            >
+              {account.isClinician && (
+                <p className="mt-3 text-sm text-amber-800">{t("account.notPatient")}</p>
+              )}
+            </DemoSignIn>
+          )}
           <div className="flex flex-wrap justify-between gap-3 items-center">
             <h2 className="text-xl font-semibold">{t("appt.title")}</h2>
-            <button
-              onClick={() => onTabChange("find")}
-              className={`${button} bg-teal-700 text-white`}
-            >
-              <Icon name="plus" />
-              {t("appt.findCta")}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              {service.connected && onRefresh && (
+                <button onClick={onRefresh} className={`${button} border border-slate-300`}>
+                  {t("appt.refresh")}
+                </button>
+              )}
+              <button
+                onClick={() => onTabChange("find")}
+                className={`${button} bg-teal-700 text-white`}
+              >
+                <Icon name="plus" />
+                {t("appt.findCta")}
+              </button>
+            </div>
           </div>
+          <p
+            className={`text-sm rounded-lg px-3 py-2 ${service.connected ? "bg-teal-50 text-teal-900" : "bg-amber-50 text-amber-900"}`}
+          >
+            {t(service.connected ? "appt.liveNotice" : "appt.demoNotice")}
+          </p>
+          {loadError && (
+            <p role="alert" className="text-sm text-rose-700">
+              {t("appt.loadError")}
+            </p>
+          )}
           {sorted.length ? (
             sorted.map((a) => {
               const when = formatAppointment(a, locale);
@@ -169,7 +224,12 @@ export function AppointmentsPage({
                   statusLabel={statusLabel(t, a.status)}
                   statusMessage={statusMessage(t, a.status)}
                   labels={{ ...confirmationLabels(t), title: a.clinician }}
-                  onChange={doctor ? () => setBooking({ doctor, replacing: a.id }) : undefined}
+                  // Connected clinic: one active request per follow-up, so cancel, then book again.
+                  onChange={
+                    doctor && !service.connected
+                      ? () => setBooking({ doctor, replacing: a.id })
+                      : undefined
+                  }
                   onCancel={async () => {
                     const cancelled = await service.cancel(a.id);
                     onAppointmentsChange(appointments.map((x) => (x.id === a.id ? cancelled : x)));
@@ -184,7 +244,6 @@ export function AppointmentsPage({
               <p className="text-sm text-slate-600 mt-2">{t("appt.noneText")}</p>
             </div>
           )}
-          <p className="text-sm text-slate-600">{t("appt.demoNotice")}</p>
         </div>
       )}
 

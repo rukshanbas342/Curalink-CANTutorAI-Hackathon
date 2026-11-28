@@ -20,3 +20,6 @@ logs/
 /.plugins/
 /.opencode-skills/
 !.env.example
+# frontend/.env holds the PUBLIC Supabase URL + publishable key, shared with the team.
+# Never put sb_secret_ / service_role keys or passwords in it. .env.local stays private.
+!.env

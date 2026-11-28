@@ -52,7 +52,7 @@ Actions:
 - start_checkin: start, do or complete the daily recovery check-in ("how I'm feeling").
 - not_covered: a health or medicine question these sections do not answer (side effects not listed, other drugs, alcohol, diet details, dose changes, symptoms advice). Never guess.
 - next_appointment: when is the next appointment, or appointment status.
-- book_follow_up: book, schedule or request an appointment. doctor = the doctor's name if they named one (e.g. "Sarah Chen"), else null.
+- book_follow_up: book, schedule or request an appointment, or see a doctor's availability or free times. doctor = the doctor's name if they named one, else null. The directory has: Sarah Chen, James Wilson, Priya Sharma, Michael Lee. Speech recognition often mishears names: map a misheard name to the closest of these (e.g. "seroton", "sara chan", "doctor chin" -> "Sarah Chen").
 - find_doctor: find or list doctors. languages = languages the doctor should speak.
 - unknown: anything else (weather, chit-chat).
 
@@ -75,6 +75,7 @@ Examples:
 "when should I go to the emergency room" -> read_document, discharge, warning-signs
 "show me my files" -> open_documents
 "I want to book an appointment with Sarah Chen" -> book_follow_up, doctor "Sarah Chen"
+"what is seroton's availability" / "when is Dr. Chen free" -> book_follow_up, doctor "Sarah Chen"
 "tamilil pesu" / "speak Tamil" -> set_speaking_language ta
 "mets l'application en français" -> switch_language fr
 

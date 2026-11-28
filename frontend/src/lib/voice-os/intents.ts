@@ -429,6 +429,9 @@ export function parseIntent(utterance: string): VoiceIntent {
     return { type: "find_doctor", languages };
 
   // Appointments.
+  // "Dr. Chen's availability" / "when is Sarah free": open that doctor's times.
+  if (/availab|free time|open time|disponib/.test(t) && namedDoctor(utterance))
+    return { type: "book_follow_up", doctor: namedDoctor(utterance) };
   if (has(t, WORDS.appointment) && has(t, WORDS.next) && !has(t, WORDS.book))
     return { type: "next_appointment" };
   if (

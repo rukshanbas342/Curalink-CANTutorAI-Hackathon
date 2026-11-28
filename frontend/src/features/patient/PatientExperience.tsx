@@ -257,7 +257,10 @@ function PatientApp({
           ? spoken
           : undefined;
       if (language) setDetectedSpoken(language);
-      return handledByVoiceOS(intent) && intent.type !== "start_checkin"
+      // Starting a check-in and opening a doctor's times change this page, so they always run here.
+      const local =
+        intent.type === "start_checkin" || (intent.type === "book_follow_up" && !!intent.doctor);
+      return handledByVoiceOS(intent) && !local
         ? execute.describe(intent, { language })
         : execute(intent, { language });
     },

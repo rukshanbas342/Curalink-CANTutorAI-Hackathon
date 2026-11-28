@@ -31,7 +31,8 @@ export type IconName =
   | "volume"
   | "slow"
   | "previous"
-  | "next";
+  | "next"
+  | "logout";
 
 export function Icon({
   name,
@@ -82,6 +83,7 @@ export function Icon({
     slow: "M12 7v5l-3 2 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0",
     previous: "M18 5v14L8 12z M6 5v14",
     next: "M6 5v14l10-7z M18 5v14",
+    logout: "M14 4h5v16h-5 M10 8l-4 4 4 4 M6 12h10",
   };
   return (
     <svg

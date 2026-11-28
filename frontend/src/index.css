@@ -237,3 +237,34 @@
   border-radius: 0.75rem;
   filter: none;
 }
+
+/* Header controls and logo. --control-border keeps button and select borders at 3:1 or more
+   against their background (WCAG 1.4.11) in every mode. */
+.curalink-patient {
+  --control-border: #73857f;
+  --logo-a: #0c5743;
+  --logo-b: #7aa98f;
+  --logo-bg: #ffffff;
+  --logo-text: #123c32;
+}
+.curalink-patient[data-contrast="high"] {
+  --control-border: #334155;
+  --logo-b: #4f7d63;
+}
+.curalink-patient[data-theme="dark"] {
+  --control-border: #6f8a84;
+  --logo-a: #5cc2a8;
+  --logo-b: #8fb9a1;
+  --logo-bg: #12201d;
+  --logo-text: #e3ece9;
+}
+.curalink-patient[data-theme="dark"][data-contrast="high"] {
+  --control-border: #a9bfb9;
+  --logo-a: #7fe0c8;
+  --logo-bg: #0a1311;
+  --logo-text: #ffffff;
+}
+/* Active tab underline and selected borders: lighter teal so they stay visible on dark. */
+.curalink-patient[data-theme="dark"] .border-teal-700 {
+  border-color: #5cc2a8;
+}

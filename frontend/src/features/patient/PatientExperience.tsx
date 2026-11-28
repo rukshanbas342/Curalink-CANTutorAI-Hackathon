@@ -4,11 +4,10 @@
 // The props are unchanged from before, so src/App.tsx needs no edits to use this version.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LanguageSelector } from "../../components/accessibility/LanguageSelector";
-import { AccountMenu } from "../../components/auth/AccountMenu";
+import { UserMenu } from "../../components/auth/UserMenu";
 import { Icon } from "../../components/Icon";
-import { CuraLinkLogo } from "../../components/CuraLinkLogo";
+import { CuraLinkMark } from "../../components/CuraLinkMark";
 import { button } from "../../components/ui";
-import { RoleSwitch } from "../../components/RoleSwitch";
 import { VoiceAssistant } from "../../components/voice-os/VoiceAssistant";
 import { VoiceAssistantButton } from "../../components/voice-os/VoiceAssistantButton";
 import { I18nProvider, translate, useI18n } from "../../i18n/I18nProvider";
@@ -153,6 +152,8 @@ function PatientApp({
   }, [view]);
 
   const display = useAccessibilitySettings();
+  // Fictional demo patient when nobody is signed in.
+  const userName = account?.name || "Margaret Wilson";
   const navigate = (next: PatientView, tab?: AppointmentTab) => {
     if (tab) setApptTab(tab);
     setView(next);
@@ -269,17 +270,51 @@ function PatientApp({
       >
         {t("app.skip")}
       </a>
-      <header className="bg-white border-b border-[#e2e8e4] sticky top-0 z-30">
-        <div className="max-w-5xl mx-auto px-4 md:px-6 pt-3 flex flex-wrap items-center gap-x-4 gap-y-3">
+      <header className="sticky top-0 z-30 border-b border-[#e2e8e4] bg-white">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 px-4 md:px-6 lg:gap-x-6">
           <button
+            type="button"
             aria-label={t("app.home")}
             onClick={() => navigate("home")}
-            className="rounded-lg cursor-pointer"
+            className="@container flex h-16 min-w-0 grow basis-0 items-center rounded-lg cursor-pointer lg:w-[9rem] lg:grow-0 lg:basis-auto"
           >
-            <CuraLinkLogo />
+            {/* The logo takes only the space left on the row; the wordmark hides when it would not fit. */}
+            <CuraLinkMark wordmarkClassName="hidden @min-[8.25rem]:inline" />
           </button>
-          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          {/* One nav: inline with the logo on wide screens, its own scrollable row below on
+              narrow ones (first tab's text lines up with the logo's left edge). */}
+          <nav
+            aria-label={t("nav.label")}
+            className="order-last -mx-3 w-[calc(100%+1.5rem)] overflow-x-auto lg:order-none lg:mx-0 lg:w-auto lg:self-stretch"
+          >
+            <ul className="flex min-w-max lg:h-full">
+              {NAV_ITEMS.map((item) => {
+                const current = view === item.view || (view === "checkin" && item.view === "home");
+                return (
+                  <li key={item.view} className="flex">
+                    <button
+                      type="button"
+                      aria-current={current ? "page" : undefined}
+                      onClick={() => {
+                        if (item.view === "documents") setDocumentRequest(null);
+                        navigate(item.view);
+                      }}
+                      className={`flex min-h-12 items-center whitespace-nowrap border-b-[3px] px-3 pt-[3px] text-sm cursor-pointer lg:min-h-16 ${
+                        current
+                          ? "border-teal-700 font-semibold text-teal-900"
+                          : "border-transparent font-medium text-slate-600 hover:border-slate-300 hover:text-slate-900"
+                      }`}
+                    >
+                      {t(item.label)}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+          <div className="ml-auto flex h-16 items-center gap-2">
             <LanguageSelector
+              compact
               value={language}
               label={t("lang.label")}
               onChange={changeLanguage}
@@ -289,65 +324,36 @@ function PatientApp({
                 localizedName: code === language ? undefined : nameOf(code),
               }))}
             />
-            <button
-              type="button"
-              onClick={() => navigate("settings")}
-              aria-current={view === "settings" ? "page" : undefined}
-              aria-label={t("nav.settings")}
-              title={t("nav.settings")}
-              className={`${button} border ${view === "settings" ? "border-teal-700 bg-teal-50 text-teal-900" : "border-slate-200 bg-white text-slate-700 hover:border-teal-600"}`}
-            >
-              <Icon name="settings" />
-              <span aria-hidden="true" className="hidden sm:inline">
-                {t("nav.settings")}
-              </span>
-            </button>
-            {account ? (
-              <AccountMenu
-                name={account.name}
-                roleLabel={t("role.patient")}
-                signOutLabel={t("account.signOut")}
-                onSignOut={account.onSignOut}
-              />
-            ) : (
-              <>
-                <RoleSwitch
-                  role="Patient"
-                  onChange={onRoleChange}
-                  labels={{
-                    group: t("role.group"),
-                    Doctor: t("role.doctor"),
-                    Patient: t("role.patient"),
-                  }}
-                />
-              </>
-            )}
+            <UserMenu
+              name={userName}
+              subtitle={t("account.patientRole")}
+              buttonLabel={t("account.menuFor", { name: userName })}
+              items={[
+                {
+                  id: "settings",
+                  label: t("nav.settings"),
+                  icon: "settings",
+                  current: view === "settings",
+                  onSelect: () => navigate("settings"),
+                },
+                account
+                  ? {
+                      id: "sign-out",
+                      label: t("account.signOut"),
+                      icon: "logout",
+                      onSelect: account.onSignOut,
+                    }
+                  : {
+                      // Demo without sign-in: the role switch now lives here.
+                      id: "doctor-view",
+                      label: t("role.doctor"),
+                      icon: "people",
+                      onSelect: () => onRoleChange("Doctor"),
+                    },
+              ]}
+            />
           </div>
         </div>
-        <nav
-          aria-label={t("nav.label")}
-          className="max-w-5xl mx-auto px-2 md:px-4 mt-2 overflow-x-auto"
-        >
-          <ul className="flex min-w-max">
-            {NAV_ITEMS.map((item) => {
-              const current = view === item.view || (view === "checkin" && item.view === "home");
-              return (
-                <li key={item.view}>
-                  <button
-                    aria-current={current ? "page" : undefined}
-                    onClick={() => {
-                      if (item.view === "documents") setDocumentRequest(null);
-                      navigate(item.view);
-                    }}
-                    className={`min-h-12 px-3 md:px-4 text-sm font-medium border-b-2 whitespace-nowrap cursor-pointer ${current ? "border-teal-700 text-teal-900" : "border-transparent text-slate-600 hover:text-slate-900"}`}
-                  >
-                    {t(item.label)}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
       </header>
 
       <main

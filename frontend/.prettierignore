@@ -1,0 +1,4 @@
+# Figma Make tool files: leave as generated
+.figma/
+vite.config.ts
+pnpm-lock.yaml

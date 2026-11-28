@@ -14,7 +14,13 @@ A Vite development server is **already running** on `$PORT` (default 8443). You 
 This is the canonical project structure. Start with task-relevant files below. Only follow imports or inspect other files when required, when a documented path is missing, or when the repository contradicts this guide.
 
 - `src/main.tsx` - React entrypoint; imports `src/index.css` and mounts `src/App.tsx` into the `#root` element
-- `src/App.tsx` - Primary application component and the usual starting point for UI work
+- `src/App.tsx` - State shared by the doctor and patient views; keep it small
+- `src/features/doctor/` - Doctor dashboard, one file per page; `DoctorWorkspace.tsx` is the shell and view switcher
+- `src/features/patient/` - Patient app, one file per page; `PatientExperience.tsx` is the shell
+- `src/components/` - Shared UI (`Icon`, `Modal`, `Badge`, `button`/`panel` class strings, logo, role switch)
+- `src/data/` - Fictional demo data and voice scripts
+- `src/lib/supabase.ts` - The single Supabase client (null when env vars are missing)
+- `src/types.ts` - Shared types
 - `src/index.css` - Global CSS entrypoint and Tailwind CSS v4 import
 - `index.html` - Vite HTML shell containing the `#root` element and loading `src/main.tsx`
 - `package.json` - Project dependencies and the Vite build, development, preview, and formatting scripts
@@ -35,3 +41,7 @@ This project uses **Tailwind CSS v4** through the `@tailwindcss/vite` plugin con
 `src/main.tsx` imports `src/index.css`, so global font wiring belongs in `src/index.css`. Keep CSS `@import` statements first, then add any `@font-face` rules and font-family defaults there.
 
 Tailwind emits utility classes in `@layer utilities`, and CSS outside any cascade layer overrides every layer regardless of specificity. Put global element styles, such as resets and defaults for `body`, headings, `button`, or `input`, inside `@layer base { ... }` so utility classes on those elements still apply. Tailwind's Preflight already applies `box-sizing: border-box`, removes default margins, and sets `font: inherit` on form controls, so do not repeat those rules.
+
+## Team rules
+
+See the repository root README. Put new pages in new files inside the relevant feature folder, use only fictional data, never use the Supabase service_role key in this app, and run `pnpm check` before opening a pull request.

@@ -27,6 +27,8 @@ declare
   c_plan_1 constant uuid := '3e000000-0000-4000-8000-000000000001';
   c_plan_2 constant uuid := '3e000000-0000-4000-8000-000000000002';
   v_today date := (now() at time zone c_tz)::date;
+  v_slot_1_at timestamptz := ((v_today + 4) + time '10:30') at time zone c_tz;
+  v_slot_2_at timestamptz := ((v_today + 5) + time '14:00') at time zone c_tz;
 begin
   if p_margaret is null or p_chen is null or p_second_patient is null
      or p_margaret = p_chen or p_margaret = p_second_patient or p_chen = p_second_patient then
@@ -36,13 +38,17 @@ begin
     raise exception 'seed_demo: create the three auth users first';
   end if;
 
-  -- Reset previous demo rows for these people.
-  delete from public.clinician_review_items where patient_id in (p_margaret, p_second_patient) or clinician_id = p_chen;
-  delete from public.appointment_requests where patient_id in (p_margaret, p_second_patient) or clinician_id = p_chen;
-  delete from public.appointment_slots where clinician_id = p_chen;
+  -- Reset only the demo: the two demo patients' records and the two demo slots.
+  -- Dr. Chen's other slots and other patients' data are never touched.
+  delete from public.appointment_requests
+   where patient_id in (p_margaret, p_second_patient) or slot_id in (c_slot_1, c_slot_2);
+  delete from public.clinician_review_items where patient_id in (p_margaret, p_second_patient);
+  delete from public.appointment_slots
+   where id in (c_slot_1, c_slot_2)
+      or (clinician_id = p_chen and status = 'available' and starts_at in (v_slot_1_at, v_slot_2_at));
   delete from public.check_ins where patient_id in (p_margaret, p_second_patient);
   delete from public.discharge_episodes where patient_id in (p_margaret, p_second_patient);
-  delete from public.care_assignments where patient_id in (p_margaret, p_second_patient) or clinician_id = p_chen;
+  delete from public.care_assignments where patient_id in (p_margaret, p_second_patient);
 
   -- People
   update public.profiles set role = 'patient', full_name = 'Margaret Wilson', preferred_language = 'ta', time_zone = c_tz
@@ -114,8 +120,8 @@ begin
 
   -- Two future slots with Dr. Chen: 10:30 four days out and 14:00 five days out, Toronto time.
   insert into public.appointment_slots (id, clinician_id, starts_at, duration_minutes, time_zone) values
-  (c_slot_1, p_chen, ((v_today + 4) + time '10:30') at time zone c_tz, 30, c_tz),
-  (c_slot_2, p_chen, ((v_today + 5) + time '14:00') at time zone c_tz, 30, c_tz);
+  (c_slot_1, p_chen, v_slot_1_at, 30, c_tz),
+  (c_slot_2, p_chen, v_slot_2_at, 30, c_tz);
 
   return jsonb_build_object(
     'margaret', p_margaret, 'drChen', p_chen, 'secondPatient', p_second_patient,

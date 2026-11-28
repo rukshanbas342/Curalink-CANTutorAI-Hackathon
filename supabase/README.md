@@ -40,7 +40,7 @@ npx pnpm@10.34.3 seed:demo
 - Margaret's discharge document has follow-up, medication and warning-sign sections. The follow-up section points to Dr. Chen through Margaret's care assignment.
 - Two slots with Dr. Chen (10:30 four days out and 14:00 five days out, Toronto time), and two medication doses tomorrow morning.
 - Content comes from `voiceos-integration/followup.ts`. French and Tamil are **draft** there, so they are seeded as `draft`. Patients see English until Dr. Chen (or the content owner) sets `review_status = 'approved'`. Replace them with Seyon's reviewed text when it is ready.
-- Re-running `seed:demo` resets these people's demo rows to the starting state.
+- Re-running `seed:demo` resets the two demo patients and the two demo slots to the starting state. Dr. Chen's other slots and other patients are left alone.
 
 ## Keys
 

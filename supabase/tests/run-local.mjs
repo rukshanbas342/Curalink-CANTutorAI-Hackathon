@@ -370,6 +370,20 @@ try {
       "insert into public.check_ins (patient_id, adherence, dizziness, chest_pain_or_breathing) values ($1, 'taken', 'no', 'no')",
       [margaret]), /row-level security/));
 
+  console.log("Demo reset");
+  await test("re-running seed_demo restores the demo but keeps Dr. Chen's own slots", async () => {
+    const own = (await as(db, chen,
+      "insert into public.appointment_slots (clinician_id, starts_at) values ($1, now() + interval '20 days') returning id",
+      [chen])).rows[0].id;
+    await as(db, "service", "select public.seed_demo($1, $2, $3)", [margaret, chen, alex]);
+    const kept = await db.query("select 1 from public.appointment_slots where id = $1", [own]);
+    assert(kept.rows.length === 1, "seed deleted a non-demo slot");
+    const demo = await db.query("select status from public.appointment_slots where id = any($1::uuid[])", [seed.slotIds]);
+    assert(demo.rows.length === 2 && demo.rows.every((r) => r.status === "available"), "demo slots not reset");
+    const reqs = await db.query("select count(*)::int n from public.appointment_requests");
+    assert(reqs.rows[0].n === 0, "demo requests not cleared");
+  });
+
   await db.end();
   await db2.end();
 } catch (e) {

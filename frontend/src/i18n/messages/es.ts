@@ -246,6 +246,7 @@ export const es: Messages = {
 
   "voice.open": "Pregunte a CuraLink",
   "voice.title": "CuraLink",
+  "voice.speakIn": "Hablar en",
   "voice.subtitle": "Su asistente de salud",
   "voice.close": "Cerrar el asistente",
   "voice.mode": "Modo demo en el dispositivo",

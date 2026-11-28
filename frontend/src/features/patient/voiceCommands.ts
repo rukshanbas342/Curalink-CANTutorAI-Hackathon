@@ -6,12 +6,8 @@
 // - Nothing claims success for an integration that isn't connected.
 // - Urgent symptoms always get the 911 message, whatever else was asked.
 import { translate } from "../../i18n/I18nProvider";
-import {
-  INTERFACE_LANGUAGES,
-  formatList,
-  languageName,
-  type InterfaceLanguage,
-} from "../../i18n/languages";
+import { translateVoice, voiceLocale, type VoiceLanguage } from "../../i18n/voiceLanguages";
+import { formatList, languageName, type InterfaceLanguage } from "../../i18n/languages";
 import { formatAppointment, nextAppointment, type Appointment } from "../../lib/appointmentService";
 import { directory, searchDoctors } from "../../lib/doctorDirectory";
 import { latestDocument, type DocumentService } from "../../lib/documentService";
@@ -20,7 +16,10 @@ import { statusLabel } from "./labels";
 import type { AppointmentTab, DocumentRequest, PatientView } from "./navigation";
 
 export type PatientVoiceApi = {
+  /** Interface language: menus and doctor search. */
   language: InterfaceLanguage;
+  /** Language the patient is speaking: replies and requested documents. */
+  speaking: VoiceLanguage;
   setLanguage: (language: InterfaceLanguage) => void;
   navigate: (view: PatientView, tab?: AppointmentTab) => void;
   openDocument: (request: Omit<DocumentRequest, "nonce">) => void;
@@ -37,8 +36,8 @@ export type PatientVoiceApi = {
 
 export function createVoiceExecutor(api: PatientVoiceApi) {
   return async function execute(intent: VoiceIntent): Promise<VoiceReply> {
-    let lang = api.language;
-    const t = () => translate(lang);
+    let lang = api.speaking;
+    const t = () => translateVoice(lang);
     const reply = (
       text: string,
       actions?: VoiceAction[],
@@ -48,7 +47,7 @@ export function createVoiceExecutor(api: PatientVoiceApi) {
       actions,
       tone,
       language: lang,
-      locale: INTERFACE_LANGUAGES[lang].speechLocale,
+      locale: voiceLocale(lang),
     });
     const action = (id: string, label: string, run: () => void): VoiceAction => ({
       id,
@@ -61,7 +60,7 @@ export function createVoiceExecutor(api: PatientVoiceApi) {
     const listOf = (codes: string[], type: "conjunction" | "disjunction") =>
       formatList(
         codes.map((c) => languageName(c, lang)),
-        INTERFACE_LANGUAGES[lang].speechLocale,
+        voiceLocale(lang),
         type,
       );
 
@@ -129,7 +128,7 @@ export function createVoiceExecutor(api: PatientVoiceApi) {
               api.navigate("appointments", "find"),
             ),
           ]);
-        const when = formatAppointment(next, INTERFACE_LANGUAGES[lang].speechLocale);
+        const when = formatAppointment(next, voiceLocale(lang));
         return reply(
           t()("voice.replyNextAppointment", {
             doctor: next.clinician,
@@ -164,7 +163,11 @@ export function createVoiceExecutor(api: PatientVoiceApi) {
         const matches = searchDoctors(
           directory,
           { text: "", specialties: [], languages: intent.languages },
-          { t: t(), nameOf: (c) => languageName(c, lang), uiLanguage: lang },
+          {
+            t: translate(api.language),
+            nameOf: (c) => languageName(c, api.language),
+            uiLanguage: api.language,
+          },
         );
         return reply(
           matches.length

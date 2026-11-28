@@ -2,7 +2,7 @@
 // Uses the ElevenLabs voice when it is available (see cloudVoice.ts) and the browser's speech
 // synthesis otherwise. Word highlighting only happens with the browser voice.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { cloudSpeechUrl, cloudVoiceAvailable } from "./cloudVoice";
+import { cloudSpeechUrl, cloudSupports, cloudVoiceAvailable } from "./cloudVoice";
 
 export type PlaybackState = "idle" | "playing" | "paused";
 
@@ -132,7 +132,8 @@ export function useSpeechPlayback({
       setWord(null);
       setError(null);
       setState("playing");
-      if (!cloudVoiceAvailable()) return speakWithBrowser(i, mine);
+      if (!cloudVoiceAvailable() || !cloudSupports(job.current.locale))
+        return speakWithBrowser(i, mine);
       void cloudSpeechUrl(text).then((url) => {
         if (mine !== token.current) return;
         if (!url) return speakWithBrowser(i, mine);
@@ -202,7 +203,9 @@ export function useSpeechPlayback({
   );
   const hasVoice = useCallback(
     (locale: string) =>
-      cloudVoiceAvailable() || !voices.length || voices.some((v) => matchesLocale(v, locale)),
+      (cloudVoiceAvailable() && cloudSupports(locale)) ||
+      !voices.length ||
+      voices.some((v) => matchesLocale(v, locale)),
     [voices],
   );
 

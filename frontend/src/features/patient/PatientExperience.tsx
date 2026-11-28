@@ -23,6 +23,13 @@ import {
 import type { DirectoryDoctor } from "../../lib/doctorDirectory";
 import { demoDocumentService, type DocumentService } from "../../lib/documentService";
 import { usePersistentState } from "../../lib/usePersistentState";
+import {
+  VOICE_LANGUAGES,
+  translateVoice,
+  voiceLanguageName,
+  voiceLocale,
+  type VoiceLanguage,
+} from "../../i18n/voiceLanguages";
 import { onDeviceVoiceOS } from "../../lib/voice-os/intents";
 import type { VoiceOSAdapter } from "../../lib/voice-os/types";
 import { useVoiceAssistant } from "../../lib/voice-os/useVoiceAssistant";
@@ -72,7 +79,7 @@ function PatientApp({
   appointmentService = demoAppointmentService,
   documentService = demoDocumentService,
 }: PatientExperienceProps) {
-  const { t, language, setLanguage, locale, nameOf } = useI18n();
+  const { t, language, setLanguage, nameOf } = useI18n();
   const [view, setView] = useState<PatientView>("home");
   const [apptTab, setApptTab] = useState<AppointmentTab>("mine");
   const [submitted, setSubmitted] = useState(false);
@@ -86,6 +93,9 @@ function PatientApp({
   const [filters, setFilters] = useState<DoctorFiltersState>({ text: "", specialties: [] });
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [voiceOpen, setVoiceOpen] = useState(false);
+  // Language spoken with the assistant. null = same as the interface.
+  const [spokenChoice, setSpokenChoice] = useState<VoiceLanguage | null>(null);
+  const speaking: VoiceLanguage = spokenChoice ?? language;
   const [announcement, setAnnouncement] = useState("");
 
   useEffect(() => {
@@ -114,6 +124,7 @@ function PatientApp({
   const changeLanguage = (code: string) => {
     if (!isInterfaceLanguage(code)) return;
     setLanguage(code);
+    setSpokenChoice(null); // The assistant follows the new interface language again.
     setAnnouncement(translate(code)("lang.changed"));
   };
 
@@ -121,6 +132,7 @@ function PatientApp({
     () =>
       createVoiceExecutor({
         language,
+        speaking,
         setLanguage: changeLanguage,
         navigate,
         openDocument,
@@ -132,13 +144,13 @@ function PatientApp({
         close: () => setVoiceOpen(false),
       }),
     // The executor reads the latest app state; rebuild it when that state changes.
-    [language, view, documentRequest?.id, appointments, documentService],
+    [language, speaking, view, documentRequest?.id, appointments, documentService],
   );
   const voiceContext = useMemo(() => ({ language }), [language]);
   const assistant = useVoiceAssistant({
     adapter: voiceOS,
     context: voiceContext,
-    recognitionLocale: locale,
+    recognitionLocale: voiceLocale(speaking),
     execute,
   });
   const closeVoice = () => {
@@ -307,13 +319,15 @@ function PatientApp({
         onRetry={assistant.retry}
         onRepeat={assistant.repeatReply}
         onStopSpeaking={assistant.stopSpeaking}
-        examples={[
-          t("voice.example1"),
-          t("voice.example2"),
-          t("voice.example3"),
-          t("voice.example4"),
-        ]}
-        uiLanguage={language}
+        examples={(
+          ["voice.example1", "voice.example2", "voice.example3", "voice.example4"] as const
+        ).map((key) => translateVoice(speaking)(key))}
+        speakLanguage={speaking}
+        speakOptions={VOICE_LANGUAGES.map((code) => ({ code, label: voiceLanguageName(code) }))}
+        onSpeakLanguageChange={(code) => {
+          assistant.reset();
+          setSpokenChoice(code as VoiceLanguage);
+        }}
         labels={voiceAssistantLabels(t)}
       />
       <p role="status" aria-live="polite" className="sr-only">

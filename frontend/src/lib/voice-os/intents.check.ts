@@ -40,6 +40,17 @@ const cases: [string, string][] = [
   ["मेरे चिकित्सा दस्तावेज़ दिखाओ", "open_documents"],
   ["हिंदी में बदलो", "switch_language"],
   ["Punjabi", "switch_language"],
+  ["எனது டிஸ்சார்ஜ் வழிமுறைகளைப் படி", "read_document"],
+  ["எனது பின்தொடர் வழிமுறைகளைப் படி", "read_document"],
+  ["என் மருத்துவரின் குறிப்புகளைத் தமிழில் படி, வெளியேற்றச் சுருக்கம்", "read_document"],
+  ["என் மருந்து வழிமுறைகளைப் படி", "read_document"],
+  ["எனது அடுத்த சந்திப்பு எப்போது?", "next_appointment"],
+  ["ஒரு சந்திப்பை முன்பதிவு செய்", "book_follow_up"],
+  ["பிரெஞ்சு பேசும் டாக்டரைக் கண்டுபிடி", "find_doctor"],
+  ["எனது மருத்துவ ஆவணங்களைக் காட்டு", "open_documents"],
+  ["ஆங்கிலத்திற்கு மாற்று, மொழியை மாற்று ஆங்கில", "switch_language"],
+  ["எனக்கு நெஞ்சு வலி", "emergency"],
+  ["Read my discharge summary in Tamil", "read_document"],
   ["What's the weather", "unknown"],
 ];
 let fail = 0;

@@ -1,0 +1,69 @@
+// Languages the patient can speak with "Ask CuraLink". Separate from the interface language: a
+// patient can keep the menus in English and talk to the assistant in Tamil.
+//
+// A language needs reply strings (here or in messages/) and keywords in lib/voice-os/intents.ts.
+// DRAFT: the Tamil strings below are unreviewed and need a Tamil speaker's approval.
+import { translate, format, type TranslateFn } from "./I18nProvider";
+import {
+  INTERFACE_LANGUAGE_CODES,
+  findSpokenLanguage,
+  isInterfaceLanguage,
+  type InterfaceLanguage,
+} from "./languages";
+import type { MessageKey } from "./messages";
+
+export type VoiceLanguage = InterfaceLanguage | "ta";
+
+export const VOICE_LANGUAGES: VoiceLanguage[] = [...INTERFACE_LANGUAGE_CODES, "ta"];
+
+export const voiceLocale = (code: VoiceLanguage) =>
+  findSpokenLanguage(code)?.speechLocale ?? "en-CA";
+
+export const voiceLanguageName = (code: VoiceLanguage) =>
+  findSpokenLanguage(code)?.nativeName ?? code;
+
+/** Only what the assistant says or offers. Menus are not translated into Tamil. */
+const ta: Partial<Record<MessageKey, string>> = {
+  "nav.documents": "ஆவணங்கள்",
+  "status.draft": "இன்னும் அனுப்பப்படவில்லை",
+  "status.requested": "கோரப்பட்டது",
+  "status.confirmed": "உறுதிசெய்யப்பட்டது",
+  "status.declined": "நிராகரிக்கப்பட்டது",
+  "status.cancelled": "ரத்துசெய்யப்பட்டது",
+  "status.unavailable": "அந்த நேரம் இப்போது கிடைக்கவில்லை",
+  "voice.example1": "எனது டிஸ்சார்ஜ் வழிமுறைகளைப் படி",
+  "voice.example2": "எனது அடுத்த சந்திப்பு எப்போது?",
+  "voice.example3": "பிரெஞ்சு பேசும் டாக்டரைக் கண்டுபிடி",
+  "voice.example4": "எனது மருத்துவ ஆவணங்களைக் காட்டு",
+  "voice.replyDocuments": "உங்கள் மருத்துவ ஆவணங்களைத் திறந்துள்ளேன். எது வேண்டும்?",
+  "voice.replyReadDocument": "இதோ {language} மொழியில் உங்கள் ஆவணம்: {document}. சத்தமாகப் படிக்கட்டுமா?",
+  "voice.replyRecommendations":
+    "உங்கள் மருத்துவரின் பரிந்துரைகள் வெளியேற்றச் சுருக்கத்தில் உள்ளன. அந்தப் பகுதியை {language} மொழியில் திறந்துள்ளேன்.",
+  "voice.replyNextAppointment":
+    "உங்கள் அடுத்த சந்திப்புக் கோரிக்கை: {doctor}, {date}, {time}. நிலை: {status}.",
+  "voice.replyNoAppointment": "உங்களிடம் இன்னும் சந்திப்புக் கோரிக்கைகள் எதுவும் இல்லை. ஒரு டாக்டரைத் தேடலாமா?",
+  "voice.replyBook":
+    "சந்திப்புகள் பக்கத்தைத் திறந்துள்ளேன். டாக்டரையும் நேரத்தையும் தேர்ந்தெடுத்து, விவரங்களைச் சரிபாருங்கள். நீங்கள் உறுதிசெய்யும் வரை எதுவும் பதிவு செய்யப்படாது.",
+  "voice.replyFoundDoctors": "{languages} பேசும் டாக்டர்கள் {count} பேர் உள்ளனர்.",
+  "voice.replyNoDoctors": "{languages} பேசும் டாக்டர்கள் பட்டியலில் இன்னும் இல்லை. வடிகட்டியை மாற்றிப் பார்க்கலாம்.",
+  "voice.replyMedications": "இதோ {language} மொழியில் உங்கள் மருந்து வழிமுறைகள். படிக்கட்டுமா?",
+  "voice.replyEmergency":
+    "இது அவசரமாகத் தெரிகிறது. நெஞ்சு வலி, கடுமையான மூச்சுத் திணறல் அல்லது மயக்கம் இருந்தால் உடனே 911 ஐ அழையுங்கள். CuraLink அவசர சேவைகளைத் தொடர்புகொள்ள முடியாது.",
+  "voice.replyUnknown":
+    "ஆவணங்கள், மருந்துகள், சந்திப்புகள் மற்றும் டாக்டரைத் தேடுவதில் உதவ முடியும். இவற்றில் ஒன்றை முயற்சிக்கவும்:",
+  "voice.actionRead": "படிக்கத் தொடங்கு",
+  "voice.actionOpen": "{document} திற",
+  "voice.actionFindDoctor": "டாக்டரைத் தேடு",
+  "voice.actionAppointments": "சந்திப்புகளைப் பார்",
+  "voice.actionDoctors": "டாக்டர்களைக் காட்டு",
+};
+
+/** translate() for anything the assistant says, including languages the menus don't have. */
+export function translateVoice(language: VoiceLanguage): TranslateFn {
+  if (isInterfaceLanguage(language)) return translate(language);
+  const fallback = translate("en");
+  return (key, values) => {
+    const own = ta[key];
+    return own ? format(own, values) : fallback(key, values);
+  };
+}

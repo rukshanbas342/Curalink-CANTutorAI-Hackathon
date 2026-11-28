@@ -256,6 +256,7 @@ export const en = {
   // Voice OS
   "voice.open": "Ask CuraLink",
   "voice.title": "CuraLink",
+  "voice.speakIn": "Speak in",
   "voice.subtitle": "Your healthcare assistant",
   "voice.close": "Close assistant",
   "voice.mode": "On-device demo mode",

@@ -81,8 +81,8 @@ export const isInterfaceLanguage = (code: string): code is InterfaceLanguage =>
   code in INTERFACE_LANGUAGES;
 
 /** A language's name as written in the current interface language, e.g. "pendjabi" in French. */
-export function languageName(code: string, inLanguage: InterfaceLanguage): string {
-  const override = findSpokenLanguage(code)?.names?.[inLanguage];
+export function languageName(code: string, inLanguage: string): string {
+  const override = findSpokenLanguage(code)?.names?.[inLanguage as InterfaceLanguage];
   if (override) return override;
   try {
     const name = new Intl.DisplayNames([inLanguage], { type: "language" }).of(code);

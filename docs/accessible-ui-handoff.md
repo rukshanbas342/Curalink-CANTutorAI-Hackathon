@@ -138,3 +138,15 @@ const when = formatAppointment(appointment, locale); // date, time, timeZone in 
 - Needs `ELEVENLABS_API_KEY` in Vercel (server-only, no `VITE_` prefix) or `frontend/.env.local` for `pnpm dev`. Each new section read costs credits; repeats in the same visit are cached.
 - Both documents now have **Tamil** content, selectable per document while the interface stays in another language. It is an **unreviewed draft**: a Tamil speaker and the clinician must approve it.
 - `features/voice/` (a separate voice panel) is not mounted; the Ask CuraLink assistant and document reader are the patient-facing voice UI.
+
+## 9. Speaking languages in "Ask CuraLink"
+
+The panel's **Speak in** choice (English, French, Spanish, Punjabi, Hindi, Tamil) sets what the
+microphone listens for and what the assistant replies in. It follows the interface language until
+the patient picks another. Menus are unchanged.
+
+To add a language: add it to `src/i18n/voiceLanguages.ts` (reply strings), add keywords and
+language names in `src/lib/voice-os/intents.ts`, and add cases to `intents.check.ts`.
+
+Punjabi and Urdu are not supported by the ElevenLabs model, so they use the browser's voice.
+Tamil assistant strings and keywords are unreviewed drafts.

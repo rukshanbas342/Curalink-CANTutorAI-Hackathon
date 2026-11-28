@@ -1,4 +1,4 @@
-// On-device intent parser: keyword rules in English, French, Spanish, Punjabi and Hindi.
+// On-device intent parser: keyword rules in English, French, Spanish, Punjabi, Hindi and Tamil.
 // It's the offline stand-in for the real Voice OS. Replace it by implementing VoiceOSAdapter.
 // Self-contained (type-only imports) so it can be smoke-tested with `node src/lib/voice-os/intents.test.ts`.
 import type { InterfaceLanguage } from "../../i18n/languages";
@@ -14,15 +14,39 @@ const normalize = (value: string) =>
 
 /** Language names a patient might say, in every supported interface language. */
 const LANGUAGE_WORDS: Record<string, string[]> = {
-  en: ["english", "anglais", "ingles", "ਅੰਗਰੇਜ਼ੀ", "ਅੰਗਰੇਜੀ", "अंग्रेज़ी", "अंग्रेजी"],
-  fr: ["french", "francais", "frances", "ਫ੍ਰੈਂਚ", "ਫਰੈਂਚ", "ਫ਼ਰਾਂਸੀਸੀ", "फ़्रेंच", "फ्रेंच", "फ्रांसीसी"],
-  es: ["spanish", "espagnol", "espanol", "castellano", "ਸਪੈਨਿਸ਼", "स्पेनिश", "स्पैनिश"],
-  pa: ["punjabi", "panjabi", "pendjabi", "panyabi", "punyabi", "ਪੰਜਾਬੀ", "पंजाबी"],
-  hi: ["hindi", "ਹਿੰਦੀ", "हिंदी", "हिन्दी"],
-  zh: ["mandarin", "chinese", "chinois", "chino", "ਮੈਂਡਰਿਨ", "ਚੀਨੀ", "मंदारिन", "चीनी"],
-  ar: ["arabic", "arabe", "ਅਰਬੀ", "अरबी"],
-  ta: ["tamil", "tamoul", "ਤਮਿਲ", "तमिल"],
-  ur: ["urdu", "ourdou", "ਉਰਦੂ", "उर्दू"],
+  en: ["english", "anglais", "ingles", "ਅੰਗਰੇਜ਼ੀ", "ਅੰਗਰੇਜੀ", "अंग्रेज़ी", "अंग्रेजी", "ஆங்கில"],
+  fr: [
+    "french",
+    "francais",
+    "frances",
+    "ਫ੍ਰੈਂਚ",
+    "ਫਰੈਂਚ",
+    "ਫ਼ਰਾਂਸੀਸੀ",
+    "फ़्रेंच",
+    "फ्रेंच",
+    "फ्रांसीसी",
+    "பிரெஞ்சு",
+    "பிரஞ்சு",
+    "ஃபிரெஞ்சு",
+  ],
+  es: ["spanish", "espagnol", "espanol", "castellano", "ਸਪੈਨਿਸ਼", "स्पेनिश", "स्पैनिश", "ஸ்பானிஷ்"],
+  pa: ["punjabi", "panjabi", "pendjabi", "panyabi", "punyabi", "ਪੰਜਾਬੀ", "पंजाबी", "பஞ்சாபி"],
+  hi: ["hindi", "ਹਿੰਦੀ", "हिंदी", "हिन्दी", "ஹிந்தி", "இந்தி"],
+  zh: [
+    "mandarin",
+    "chinese",
+    "chinois",
+    "chino",
+    "ਮੈਂਡਰਿਨ",
+    "ਚੀਨੀ",
+    "मंदारिन",
+    "चीनी",
+    "மாண்டரின்",
+    "சீன மொழி",
+  ],
+  ar: ["arabic", "arabe", "ਅਰਬੀ", "अरबी", "அரபு"],
+  ta: ["tamil", "tamoul", "ਤਮਿਲ", "तमिल", "தமிழ", "ਤਾਮਿਲ"],
+  ur: ["urdu", "ourdou", "ਉਰਦੂ", "उर्दू", "உருது"],
 };
 
 const INTERFACE_CODES: InterfaceLanguage[] = ["en", "fr", "es", "pa", "hi"];
@@ -72,6 +96,13 @@ const WORDS = {
     "छाती में दर्द",
     "साँस नहीं आ रही",
     "सांस नहीं आ रही",
+    "நெஞ்சு வலி",
+    "நெஞ்சுவலி",
+    "மார்பு வலி",
+    "மூச்சு விட முடியவில்லை",
+    "மூச்சு விட முடியல",
+    "மூச்சுத் திணறல்",
+    "மயங்கி விழு",
   ],
   switchLanguage: [
     "switch to",
@@ -100,6 +131,10 @@ const WORDS = {
     "भाषा बदलो",
     "भाषा बदलें",
     "में बात करो",
+    "மொழிக்கு மாற்று",
+    "க்கு மாற்று",
+    "மொழியை மாற்று",
+    "ல் பேசு",
   ],
   // Matched as whole words (see hasWord).
   doctor: [
@@ -118,6 +153,14 @@ const WORDS = {
     "डॉक्टर",
     "डॉक्टरों",
     "डाक्टर",
+    "டாக்டர்",
+    "டாக்டரை",
+    "டாக்டர்கள்",
+    "டாக்டர்களை",
+    "மருத்துவர்",
+    "மருத்துவரை",
+    "மருத்துவர்கள்",
+    "மருத்துவர்களை",
   ],
   current: [
     "this document",
@@ -127,8 +170,22 @@ const WORDS = {
     "ਇਹ ਦਸਤਾਵੇਜ਼",
     "यह दस्तावेज़",
     "यह दस्तावेज",
+    "இந்த ஆவண",
   ],
-  speaks: ["speak", "speaks", "who knows", "parle", "parlant", "habla", "hablan", "ਬੋਲ", "बोल"],
+  speaks: [
+    "speak",
+    "speaks",
+    "who knows",
+    "parle",
+    "parlant",
+    "habla",
+    "hablan",
+    "ਬੋਲ",
+    "बोल",
+    "பேசும்",
+    "பேசுகிற",
+    "பேசக்கூடிய",
+  ],
   appointment: [
     "appointment",
     "rendez-vous",
@@ -140,6 +197,9 @@ const WORDS = {
     "ਅਪੌਇੰਟਮੈਂਟ",
     "अपॉइंटमेंट",
     "मुलाकात",
+    "சந்திப்ப",
+    "அப்பாயின்ட்",
+    "அப்பாயிண்ட்",
   ],
   next: [
     "next",
@@ -155,6 +215,9 @@ const WORDS = {
     "अगला",
     "अगली",
     "कब",
+    "அடுத்த",
+    "எப்போது",
+    "எப்ப",
   ],
   book: [
     "book",
@@ -175,6 +238,9 @@ const WORDS = {
     "बुक",
     "फ़ॉलो",
     "फॉलो",
+    "முன்பதிவு",
+    "பதிவு செய்",
+    "புக்",
   ],
   medication: [
     "prescription",
@@ -195,6 +261,8 @@ const WORDS = {
     "दवाई",
     "पर्चा",
     "पर्ची",
+    "மருந்து",
+    "மாத்திரை",
   ],
   discharge: [
     "discharge",
@@ -217,6 +285,12 @@ const WORDS = {
     "निर्देश",
     "सारांश",
     "छुट्टी",
+    "டிஸ்சார்ஜ்",
+    "வெளியேற்ற",
+    "சுருக்கம்",
+    "வழிமுறை",
+    "அறிவுறுத்தல்",
+    "மருத்துவமனையிலிருந்து",
   ],
   recommendations: [
     "recommend",
@@ -232,6 +306,8 @@ const WORDS = {
     "सलाह",
     "सिफ़ारिश",
     "सिफारिश",
+    "பரிந்துரை",
+    "ஆலோசனை",
   ],
   documents: [
     "document",
@@ -244,6 +320,7 @@ const WORDS = {
     "दस्तावेज़",
     "दस्तावेज",
     "कागज़",
+    "ஆவண",
   ],
 };
 
@@ -286,7 +363,7 @@ export function parseIntent(utterance: string): VoiceIntent {
     has(t, WORDS.book) &&
     (has(t, WORDS.appointment) ||
       hasWord(t, WORDS.doctor) ||
-      /follow|suivi|seguimiento|ਫਾਲੋ|फ़ॉलो|फॉलो/.test(t))
+      /follow|suivi|seguimiento|ਫਾਲੋ|फ़ॉलो|फॉलो|பின்தொடர்/.test(t))
   )
     return { type: "book_follow_up" };
   if (has(t, WORDS.appointment)) return { type: "next_appointment" };

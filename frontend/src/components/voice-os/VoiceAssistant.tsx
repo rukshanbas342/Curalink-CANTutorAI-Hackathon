@@ -12,6 +12,7 @@ import { VoiceResponse, type VoiceResponseLabels } from "./VoiceResponse";
 
 export type VoiceAssistantLabels = {
   title: string;
+  speakIn: string;
   subtitle: string;
   close: string;
   mode: string;
@@ -43,7 +44,9 @@ export function VoiceAssistant({
   onRepeat,
   onStopSpeaking,
   examples,
-  uiLanguage,
+  speakLanguage,
+  speakOptions,
+  onSpeakLanguageChange,
   labels,
 }: {
   open: boolean;
@@ -64,7 +67,10 @@ export function VoiceAssistant({
   onStopSpeaking: () => void;
   /** Example requests, shown before the first turn. Selecting one sends it. */
   examples: string[];
-  uiLanguage: string;
+  /** Language the patient speaks and hears, which may differ from the interface. */
+  speakLanguage: string;
+  speakOptions: { code: string; label: string }[];
+  onSpeakLanguageChange: (code: string) => void;
   labels: VoiceAssistantLabels;
 }) {
   const micRef = useRef<HTMLButtonElement>(null);
@@ -114,6 +120,21 @@ export function VoiceAssistant({
         </header>
 
         <div className="flex-1 space-y-4 overflow-y-auto p-5">
+          <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-semibold text-slate-700">
+            {labels.speakIn}
+            <select
+              value={speakLanguage}
+              onChange={(e) => onSpeakLanguageChange(e.target.value)}
+              className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-base font-normal"
+            >
+              {speakOptions.map((o) => (
+                <option key={o.code} value={o.code} lang={o.code}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
           {history.length > 0 && (
             <ol className="space-y-2 border-b border-slate-100 pb-4">
               {history.map((turn) => (
@@ -192,6 +213,7 @@ export function VoiceAssistant({
                   <li key={example}>
                     <button
                       type="button"
+                      lang={speakLanguage}
                       onClick={() => onSubmit(example)}
                       className="min-h-11 rounded-full border border-slate-200 px-4 py-2 text-left text-sm text-slate-700 hover:border-teal-600 hover:bg-teal-50"
                     >
@@ -222,7 +244,7 @@ export function VoiceAssistant({
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
               placeholder={labels.typePlaceholder}
-              lang={uiLanguage}
+              lang={speakLanguage}
               autoComplete="off"
               className="min-h-12 min-w-0 flex-1 rounded-xl border border-slate-300 px-3 text-base"
             />

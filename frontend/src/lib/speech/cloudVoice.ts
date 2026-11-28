@@ -8,6 +8,9 @@ let unavailable = false;
 
 export const cloudVoiceAvailable = () => !unavailable && typeof Audio !== "undefined";
 
+/** eleven_multilingual_v2 has no Punjabi or Urdu: those use the browser's own voice. */
+export const cloudSupports = (locale: string) => !/^(pa|ur)\b/i.test(locale);
+
 export async function cloudSpeechUrl(text: string): Promise<string | null> {
   const cached = cache.get(text);
   if (cached) return cached;

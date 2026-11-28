@@ -15,7 +15,7 @@ export type AudioSource = 'elevenlabs' | 'mac-voice' | 'none'
 
 // ElevenLabs premade voice used in their quickstart docs; override with ELEVENLABS_VOICE_ID.
 const DEFAULT_VOICE_ID = 'JBFqnCBsd6RMkjVDRZzb'
-const MAC_VOICES: Record<Lang, string[]> = {
+const MAC_VOICES: Record<string, string[]> = {
   en: ['Samantha', 'Daniel', 'Karen'],
   fr: ['Amélie', 'Thomas'],
   ta: ['Vani'],
@@ -50,7 +50,7 @@ async function elevenLabs(text: string, key: string, slow: boolean): Promise<Buf
   return Buffer.from(await res.arrayBuffer())
 }
 
-function macVoice(lang: Lang): string | null {
+function macVoice(lang: string): string | null {
   if (!installedVoices) {
     try {
       installedVoices = execFileSync('/usr/bin/say', ['-v', '?'], { encoding: 'utf8', timeout: 5000 })
@@ -61,11 +61,11 @@ function macVoice(lang: Lang): string | null {
       installedVoices = []
     }
   }
-  return MAC_VOICES[lang].find((v) => installedVoices!.includes(v)) ?? null
+  return (MAC_VOICES[lang] ?? []).find((v) => installedVoices!.includes(v)) ?? null
 }
 
 /** Starts reading `text` aloud and returns as soon as playback begins. */
-export async function speak(text: string, lang: Lang, slow = false): Promise<{ audio: AudioSource; note?: string }> {
+export async function speak(text: string, lang: Lang | string, slow = false): Promise<{ audio: AudioSource; note?: string }> {
   if (process.env.CURALINK_AUDIO === 'off') return { audio: 'none', note: 'Audio is turned off.' }
   if (process.platform !== 'darwin') return { audio: 'none', note: 'Audio playback needs macOS.' }
   stopAudio()

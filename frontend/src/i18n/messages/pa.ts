@@ -249,9 +249,12 @@ export const pa: Messages = {
 
   "voice.open": "CuraLink ਨੂੰ ਪੁੱਛੋ",
   "voice.title": "CuraLink",
+  "voice.viaVoiceOS": "VoiceOS ਰਾਹੀਂ ਖੋਲ੍ਹਿਆ",
+  "voice.readHere": "ਇੱਥੇ ਉੱਚੀ ਪੜ੍ਹੋ",
+  "voice.speakIn": "ਬੋਲਣ ਦੀ ਭਾਸ਼ਾ",
   "voice.subtitle": "ਤੁਹਾਡਾ ਸਿਹਤ ਸਹਾਇਕ",
   "voice.close": "ਸਹਾਇਕ ਬੰਦ ਕਰੋ",
-  "voice.mode": "ਡਿਵਾਈਸ ’ਤੇ ਡੈਮੋ ਮੋਡ",
+  "voice.mode": "ਡੈਮੋ ਡਾਟਾ",
   "voice.stateReady": "ਮਾਈਕ ਦਬਾਓ ਅਤੇ ਬੋਲੋ",
   "voice.stateListening": "ਸੁਣ ਰਿਹਾ ਹਾਂ…",
   "voice.stateProcessing": "ਕੰਮ ਕਰ ਰਿਹਾ ਹਾਂ…",
@@ -263,6 +266,13 @@ export const pa: Messages = {
   "voice.stateUnsupported": "ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਆਵਾਜ਼ ਇਨਪੁਟ ਉਪਲਬਧ ਨਹੀਂ। ਹੇਠਾਂ ਆਪਣੀ ਬੇਨਤੀ ਲਿਖੋ।",
   "voice.stateError": "ਮਾਫ਼ ਕਰਨਾ, ਮੈਨੂੰ ਸਮਝ ਨਹੀਂ ਆਇਆ",
   "voice.stateErrorHelp": "ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ, ਜਾਂ ਆਪਣੀ ਬੇਨਤੀ ਲਿਖੋ।",
+  "voice.error.network":
+    "Chrome ਆਪਣੀ ਬੋਲੀ ਸੇਵਾ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕਿਆ। ਆਪਣਾ ਇੰਟਰਨੈੱਟ ਕਨੈਕਸ਼ਨ ਜਾਂਚੋ ਜਾਂ Google Chrome ਵਰਤੋ।",
+  "voice.error.microphone":
+    "ਕੋਈ ਮਾਈਕ੍ਰੋਫ਼ੋਨ ਨਹੀਂ ਵਰਤਿਆ ਜਾ ਸਕਿਆ। ਆਪਣੀ ਡਿਵਾਈਸ ਦੀ ਪਰਦੇਦਾਰੀ ਸੈਟਿੰਗ ਵਿੱਚ ਬ੍ਰਾਊਜ਼ਰ ਲਈ ਮਾਈਕ੍ਰੋਫ਼ੋਨ ਚਾਲੂ ਕਰੋ, ਫਿਰ ਪੰਨਾ ਦੁਬਾਰਾ ਲੋਡ ਕਰੋ।",
+  "voice.error.language": "ਇਹ ਬ੍ਰਾਊਜ਼ਰ {language} ਬੋਲੀ ਨਹੀਂ ਪਛਾਣ ਸਕਦਾ। ਕੋਈ ਹੋਰ ਭਾਸ਼ਾ ਚੁਣੋ ਜਾਂ ਆਪਣੀ ਬੇਨਤੀ ਲਿਖੋ।",
+  "voice.error.no-speech": "ਮੈਨੂੰ ਕੁਝ ਸੁਣਾਈ ਨਹੀਂ ਦਿੱਤਾ। ਮਾਈਕ੍ਰੋਫ਼ੋਨ ਦਬਾਓ ਅਤੇ ਸਾਫ਼ ਬੋਲੋ।",
+  "voice.error.failed": "ਆਵਾਜ਼ ਇਨਪੁਟ ਰੁਕ ਗਿਆ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ, ਜਾਂ ਆਪਣੀ ਬੇਨਤੀ ਲਿਖੋ।",
   "voice.start": "ਸੁਣਨਾ ਸ਼ੁਰੂ ਕਰੋ",
   "voice.stop": "ਸੁਣਨਾ ਬੰਦ ਕਰੋ",
   "voice.retry": "ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
@@ -282,8 +292,7 @@ export const pa: Messages = {
   "voice.example4": "ਮੇਰੇ ਡਾਕਟਰੀ ਦਸਤਾਵੇਜ਼ ਦਿਖਾਓ",
   "voice.replyDocuments": "ਮੈਂ ਤੁਹਾਡੇ ਡਾਕਟਰੀ ਦਸਤਾਵੇਜ਼ ਖੋਲ੍ਹ ਦਿੱਤੇ ਹਨ। ਤੁਸੀਂ ਕਿਹੜਾ ਚਾਹੁੰਦੇ ਹੋ?",
   "voice.replyReadDocument": "ਇਹ ਰਿਹਾ ਤੁਹਾਡਾ {document} {language} ਵਿੱਚ। ਕੀ ਮੈਂ ਇਸਨੂੰ ਬੋਲ ਕੇ ਪੜ੍ਹਾਂ?",
-  "voice.replyRecommendations":
-    "ਤੁਹਾਡੇ ਡਾਕਟਰ ਦੀਆਂ ਸਿਫ਼ਾਰਸ਼ਾਂ ਤੁਹਾਡੇ ਛੁੱਟੀ ਸਾਰ ਵਿੱਚ ਹਨ। ਮੈਂ ਉਹ ਭਾਗ {language} ਵਿੱਚ ਖੋਲ੍ਹਿਆ ਹੈ।",
+  "voice.replyRecommendations": "ਤੁਹਾਡੇ ਡਾਕਟਰ ਦੀਆਂ ਸਿਫ਼ਾਰਸ਼ਾਂ {language} ਵਿੱਚ ਪੜ੍ਹ ਰਿਹਾ ਹਾਂ।",
   "voice.replyNextAppointment":
     "ਤੁਹਾਡੀ ਅਗਲੀ ਮੁਲਾਕਾਤ ਬੇਨਤੀ {doctor} ਨਾਲ {date} ਨੂੰ {time} ਵਜੇ ਹੈ। ਸਥਿਤੀ: {status}।",
   "voice.replyNoAppointment": "ਤੁਹਾਡੀ ਅਜੇ ਕੋਈ ਮੁਲਾਕਾਤ ਬੇਨਤੀ ਨਹੀਂ ਹੈ। ਕੀ ਤੁਸੀਂ ਡਾਕਟਰ ਲੱਭਣਾ ਚਾਹੋਗੇ?",
@@ -293,7 +302,10 @@ export const pa: Messages = {
   "voice.replyNoDoctors":
     "ਡਾਇਰੈਕਟਰੀ ਵਿੱਚ ਅਜੇ ਕੋਈ ਡਾਕਟਰ {languages} ਨਹੀਂ ਬੋਲਦਾ। ਮੈਂ ਫਿਲਟਰ ਰੱਖਿਆ ਹੈ ਤਾਂ ਜੋ ਤੁਸੀਂ ਇਸਨੂੰ ਬਦਲ ਸਕੋ।",
   "voice.replySwitched": "ਹੋ ਗਿਆ। CuraLink ਹੁਣ ਪੰਜਾਬੀ ਵਿੱਚ ਹੈ।",
-  "voice.replyMedications": "ਇਹ ਰਹੀਆਂ ਤੁਹਾਡੀਆਂ ਦਵਾਈ ਹਦਾਇਤਾਂ {language} ਵਿੱਚ। ਕੀ ਮੈਂ ਇਨ੍ਹਾਂ ਨੂੰ ਪੜ੍ਹਾਂ?",
+  "voice.replyReading": "ਤੁਹਾਡਾ {document} {language} ਵਿੱਚ ਪੜ੍ਹ ਰਿਹਾ ਹਾਂ।",
+  "voice.replyAllDoctors": "ਡਾਇਰੈਕਟਰੀ ਵਿੱਚ {count} ਡਾਕਟਰ ਹਨ। ਤੁਸੀਂ ਭਾਸ਼ਾ ਅਨੁਸਾਰ ਛਾਂਟ ਸਕਦੇ ਹੋ।",
+  "voice.replySpeaking": "ਠੀਕ ਹੈ, ਮੈਂ ਹੁਣ {language} ਵਿੱਚ ਸੁਣਾਂਗਾ ਅਤੇ ਜਵਾਬ ਦਿਆਂਗਾ। ਮੀਨੂ ਨਹੀਂ ਬਦਲਣਗੇ।",
+  "voice.replyMedications": "ਤੁਹਾਡੀਆਂ ਦਵਾਈ ਹਦਾਇਤਾਂ {language} ਵਿੱਚ ਪੜ੍ਹ ਰਿਹਾ ਹਾਂ।",
   "voice.replyEmergency":
     "ਇਹ ਜ਼ਰੂਰੀ ਲੱਗਦਾ ਹੈ। ਜੇ ਛਾਤੀ ਵਿੱਚ ਦਰਦ, ਸਾਹ ਲੈਣ ਵਿੱਚ ਬਹੁਤ ਤਕਲੀਫ਼ ਜਾਂ ਬੇਹੋਸ਼ੀ ਮਹਿਸੂਸ ਹੋਵੇ, ਤਾਂ ਹੁਣੇ 911 ’ਤੇ ਕਾਲ ਕਰੋ। CuraLink ਐਮਰਜੈਂਸੀ ਸੇਵਾਵਾਂ ਨਾਲ ਸੰਪਰਕ ਨਹੀਂ ਕਰ ਸਕਦਾ।",
   "voice.replyUnknown":

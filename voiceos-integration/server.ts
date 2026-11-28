@@ -10,8 +10,13 @@ import { confirmAction, loadLocalKeys } from './runtime'
 import { usingSupabase } from './backend'
 import { listSupabaseSlots, requestSupabaseSlot } from './booking'
 import { notConfirmed, reply } from './reply'
+import { askCuraLink, SITE_LANGUAGES } from './website'
+import { startBridge } from './bridge'
 
 loadLocalKeys()
+startBridge((text, language) =>
+  askCuraLink(text, SITE_LANGUAGES.includes(language as never) ? (language as never) : undefined, 'website'),
+)
 
 const server = new McpServer({ name: 'curalink', version: manifest.version })
 
@@ -170,12 +175,16 @@ server.registerTool(
         title,
         language_requested: lang,
         language_read: readIn,
-        text,
+        // The text goes to VoiceOS only when CuraLink can't speak it, so the agent's voice never
+        // reads it over ours.
+        ...(audio.audio === 'none' ? { text } : {}),
         not_reviewed_notice: notice,
         audio: audio.audio,
         audio_note: audio.note,
         agent_rules:
-          "CuraLink is reading this text aloud now, so do not read it again unless audio is 'none'. Never translate, summarise or add medical advice. If audio is 'none', show the text exactly as given. If not_reviewed_notice is set, tell the patient that notice. If the patient then asks to book, call list_appointment_slots.",
+          audio.audio === 'none'
+            ? "CuraLink could not play audio. Show the text exactly as given. Never translate, summarise or add medical advice. If not_reviewed_notice is set, tell the patient that notice."
+            : 'CuraLink is already reading this aloud in its own voice. Stay silent: do not read, translate or summarise it. Only if not_reviewed_notice is set, say that notice. If the patient then asks to book, call list_appointment_slots.',
       },
       [
         { type: 'header', title: title.slice(0, 60), icon: 'note', trailing: readIn.toUpperCase() },
@@ -292,6 +301,31 @@ server.registerTool(
         },
       ],
     )
+  },
+)
+
+server.registerTool(
+  'ask_curalink',
+  {
+    ...meta('ask_curalink'),
+    inputSchema: describe('ask_curalink', {
+      request: z.string().trim().min(1).max(500),
+      language: z.enum(SITE_LANGUAGES).optional(),
+    }),
+  },
+  async ({ request, language }) => {
+    const { title, detail, ...result } = await askCuraLink(request, language)
+    return reply(result, [
+      { type: 'header', title: title.slice(0, 60), icon: 'voice', trailing: 'CuraLink' },
+      {
+        type: 'badges',
+        items: [
+          { text: result.understood_by === 'openai' ? 'Understood by OpenAI' : 'Keyword match', tone: 'neutral' },
+          ...(result.opened ? [{ text: 'Opened on website', tone: 'good' }] : []),
+          ...(result.audio && result.audio !== 'none' ? [{ text: 'Reading aloud', tone: 'good' }] : []),
+        ],
+      },
+    ])
   },
 )
 

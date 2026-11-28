@@ -87,3 +87,34 @@ locally instead. Remove the password to go back to local demo mode (useful as a 
 
 Still local: instructions read aloud (`followup.ts`, because the database hides unreviewed Tamil)
 and check-ins.
+
+## VoiceOS drives the website (`ask_curalink`)
+
+Say anything to VoiceOS, in any language: "Show my next steps in Tamil", "Which pills do I take in
+the morning?", "Find a doctor who speaks French". `ask_curalink`:
+
+1. Understands it with the same brain as the website's Ask CuraLink panel: the site's `/api/intent`
+   (OpenAI, server side), with the site's keyword rules as fallback. Emergencies are caught on the
+   Mac first and always get the 911 message.
+2. Reads the answer aloud on the Mac from the same documents the website shows
+   (`frontend/src/data/documents.ts`). VoiceOS speaks it because browsers block sound in a new tab.
+3. Opens the website on that page in the default browser, with an "Opened by VoiceOS" banner.
+
+Which site: `CURALINK_SITE_URL` if set, else `http://localhost:8443` when the dev server is running,
+else https://curalink.runs-on.dev. Try it without VoiceOS: `bun check-ask.ts "What are my next steps"`
+(opens nothing, plays nothing, prints the link).
+
+Bookings made in VoiceOS appear on the website under Appointments when signed in as the demo patient.
+
+## Website "Ask CuraLink" through VoiceOS (local bridge)
+
+While VoiceOS runs this app, it also listens on `http://127.0.0.1:4777` (this Mac only, CuraLink's
+own website origins only):
+
+- The website's **Ask CuraLink** panel sends requests here, so they take the same path as speaking
+  to VoiceOS: OpenAI understanding, ElevenLabs voice on the Mac, and the page moves itself.
+- Requests spoken to VoiceOS update the CuraLink tab that is already open instead of opening a new one.
+- Without the app (phones, other computers), the website works on its own as before.
+
+Turn it off with `CURALINK_BRIDGE=off`; change the port with `CURALINK_BRIDGE_PORT` (the website
+expects 4777).

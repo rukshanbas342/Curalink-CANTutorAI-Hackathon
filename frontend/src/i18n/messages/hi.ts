@@ -249,9 +249,12 @@ export const hi: Messages = {
 
   "voice.open": "CuraLink से पूछें",
   "voice.title": "CuraLink",
+  "voice.viaVoiceOS": "VoiceOS से खोला गया",
+  "voice.readHere": "यहाँ ज़ोर से पढ़ें",
+  "voice.speakIn": "बोलने की भाषा",
   "voice.subtitle": "आपका स्वास्थ्य सहायक",
   "voice.close": "सहायक बंद करें",
-  "voice.mode": "डिवाइस पर डेमो मोड",
+  "voice.mode": "डेमो डेटा",
   "voice.stateReady": "माइक दबाएँ और बोलें",
   "voice.stateListening": "सुन रहा हूँ…",
   "voice.stateProcessing": "काम कर रहा हूँ…",
@@ -263,6 +266,14 @@ export const hi: Messages = {
   "voice.stateUnsupported": "इस ब्राउज़र में आवाज़ इनपुट उपलब्ध नहीं है। नीचे अपना अनुरोध लिखें।",
   "voice.stateError": "माफ़ कीजिए, मैं समझ नहीं पाया",
   "voice.stateErrorHelp": "फिर से कोशिश करें, या अपना अनुरोध लिखें।",
+  "voice.error.network":
+    "Chrome अपनी वॉइस सेवा तक नहीं पहुँच सका। अपना इंटरनेट कनेक्शन जाँचें या Google Chrome इस्तेमाल करें।",
+  "voice.error.microphone":
+    "कोई माइक्रोफ़ोन इस्तेमाल नहीं हो सका। अपने डिवाइस की प्राइवेसी सेटिंग में ब्राउज़र के लिए माइक्रोफ़ोन चालू करें, फिर पेज दोबारा लोड करें।",
+  "voice.error.language":
+    "यह ब्राउज़र {language} बोली नहीं पहचान सकता। कोई दूसरी भाषा चुनें या अपना अनुरोध लिखें।",
+  "voice.error.no-speech": "मुझे कुछ सुनाई नहीं दिया। माइक्रोफ़ोन दबाएँ और साफ़ बोलें।",
+  "voice.error.failed": "वॉइस इनपुट रुक गया। फिर से कोशिश करें, या अपना अनुरोध लिखें।",
   "voice.start": "सुनना शुरू करें",
   "voice.stop": "सुनना बंद करें",
   "voice.retry": "फिर से कोशिश करें",
@@ -282,8 +293,7 @@ export const hi: Messages = {
   "voice.example4": "मेरे चिकित्सा दस्तावेज़ दिखाओ",
   "voice.replyDocuments": "मैंने आपके चिकित्सा दस्तावेज़ खोल दिए हैं। आप कौन-सा देखना चाहेंगे?",
   "voice.replyReadDocument": "यह रहा आपका {document} {language} में। क्या मैं इसे बोलकर पढ़ूँ?",
-  "voice.replyRecommendations":
-    "आपके डॉक्टर की सलाह आपके डिस्चार्ज सारांश में है। मैंने वह अनुभाग {language} में खोला है।",
+  "voice.replyRecommendations": "आपके डॉक्टर की सलाह {language} में पढ़ रहा हूँ।",
   "voice.replyNextAppointment":
     "आपका अगला अपॉइंटमेंट अनुरोध {doctor} के साथ {date} को {time} बजे है। स्थिति: {status}।",
   "voice.replyNoAppointment": "आपका अभी कोई अपॉइंटमेंट अनुरोध नहीं है। क्या आप डॉक्टर ढूँढना चाहेंगे?",
@@ -293,7 +303,10 @@ export const hi: Messages = {
   "voice.replyNoDoctors":
     "निर्देशिका में अभी कोई डॉक्टर {languages} नहीं बोलता। मैंने फ़िल्टर रखा है ताकि आप उसे बदल सकें।",
   "voice.replySwitched": "हो गया। CuraLink अब हिन्दी में है।",
-  "voice.replyMedications": "ये रहे आपके दवा निर्देश {language} में। क्या मैं इन्हें पढ़ूँ?",
+  "voice.replyReading": "आपका {document} {language} में पढ़ रहा हूँ।",
+  "voice.replyAllDoctors": "डायरेक्टरी में {count} डॉक्टर हैं। आप भाषा के अनुसार छाँट सकते हैं।",
+  "voice.replySpeaking": "ठीक है, अब मैं {language} में सुनूँगा और जवाब दूँगा। मेन्यू नहीं बदलेंगे।",
+  "voice.replyMedications": "आपकी दवा के निर्देश {language} में पढ़ रहा हूँ।",
   "voice.replyEmergency":
     "यह ज़रूरी लगता है। अगर सीने में दर्द, साँस लेने में बहुत तकलीफ़ या बेहोशी महसूस हो, तो अभी 911 पर कॉल करें। CuraLink आपातकालीन सेवाओं से संपर्क नहीं कर सकता।",
   "voice.replyUnknown":

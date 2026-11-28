@@ -29,6 +29,9 @@ try {
         CURALINK_DATA_FILE: join(dir, 'checkins.json'),
         CURALINK_REQUESTS_FILE: join(dir, 'requests.json'),
         CURALINK_AUDIO: 'off',
+        CURALINK_OPEN: 'off',
+        CURALINK_BRIDGE: 'off',
+        CURALINK_SITE_URL: 'http://127.0.0.1:9',
       },
     }),
   )
@@ -47,7 +50,7 @@ try {
   }
   // Follow-up: Tamil text is read verbatim, and a taken slot is never re-booked.
   const read: any = await client.callTool({ name: 'read_follow_up', arguments: { language: 'ta' } })
-  assert.equal(JSON.parse(read.content[0].text).text, sections['follow-up'].body.ta)
+  assert.equal(JSON.parse(read.content[0].text).text, sections['follow-up'].body.ta) // audio off: text is shown
   const fallback: any = await client.callTool({ name: 'read_follow_up', arguments: { section: 'warning-signs', language: 'ta' } })
   const fb = JSON.parse(fallback.content[0].text)
   assert.equal(fb.language_read, 'en')
@@ -56,6 +59,13 @@ try {
   assert.equal(JSON.parse(again.content[0].text).sent, false, 'a taken slot must not be booked twice')
   const listed: any = await client.callTool({ name: 'list_appointment_slots', arguments: {} })
   assert.deepEqual(JSON.parse(listed.content[0].text).slots.map((s: any) => s.available), [false, true])
+  const ask: any = await client.callTool({ name: 'ask_curalink', arguments: { request: 'What are my next steps', language: 'ta' } })
+  const asked = JSON.parse(ask.content[0].text)
+  assert.equal(asked.intent, 'read_document')
+  assert.equal(asked.language_read, 'ta')
+  assert.match(asked.text_to_show, /பரிந்துரை/)
+  const urgent: any = await client.callTool({ name: 'ask_curalink', arguments: { request: 'I have chest pain' } })
+  assert.equal(JSON.parse(urgent.content[0].text).intent, 'emergency')
   console.log('ok follow-up checks')
   const bad: any = await client.callTool({ name: 'submit_checkin', arguments: { patient_id: 'A' } }).catch(() => ({ isError: true }))
   assert.ok(bad.isError, 'incomplete check-in must be rejected')

@@ -65,6 +65,9 @@ async function run(
         CURALINK_DATA_FILE: join(dir, 'checkins.json'),
         CURALINK_REQUESTS_FILE: join(dir, 'requests.json'),
         CURALINK_AUDIO: 'off',
+        CURALINK_OPEN: 'off',
+        CURALINK_BRIDGE: 'off',
+        CURALINK_SITE_URL: 'http://127.0.0.1:9',
         CURALINK_TEST_CONFIRM: confirm,
         ...backend,
       },
@@ -84,7 +87,7 @@ async function run(
 try {
   await run('deny', async (call, client) => {
     const { tools } = await client.listTools()
-    assert.equal(tools.length, 6)
+    assert.equal(tools.length, 7)
     const book = tools.find((t) => t.name === 'request_appointment')!
     assert.match((book.inputSchema.properties as any).slot_id.description, /chose/)
     assert.match((await call('read_follow_up', {})).text, /சாரா/)

@@ -186,6 +186,27 @@ export const en = {
   "book.day": "Select a day",
   "book.times": "Available times",
   "book.review": "Review details",
+  "account.title": "Clinic demo account",
+  "account.intro":
+    "Sign in with a CuraLink demo account to see the clinic's requests, including ones made by voice.",
+  "account.email": "Email",
+  "account.password": "Password",
+  "account.signIn": "Sign in",
+  "account.signingIn": "Signing in…",
+  "account.signOut": "Sign out",
+  "account.signedIn": "Signed in as {name}. Appointments below come from the clinic system.",
+  "account.error": "Sign-in failed. Check the email and password and try again.",
+  "account.notPatient": "This is a clinician account. Use the Doctor view to review requests.",
+  "appt.liveNotice":
+    "Connected to the CuraLink demo clinic. Dr. Sarah Chen reviews each request before it is confirmed.",
+  "appt.refresh": "Refresh",
+  "appt.loadError": "Could not reach the clinic system. Try again in a moment.",
+  "book.connected":
+    "Demo times from the connected clinic. Your request stays pending until the doctor confirms it.",
+  "book.noSlots": "No times are available to book with this doctor right now.",
+  "book.error": "Your request was not sent. Please try again.",
+  "book.alreadyRequested":
+    "You already have an active request for this follow-up. Cancel it first to choose a different time.",
   "confirm.title": "Review your appointment",
   "confirm.prompt": "Please check these details. Nothing is sent until you select Confirm.",
   "confirm.clinician": "Clinician",

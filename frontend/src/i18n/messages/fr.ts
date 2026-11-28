@@ -182,6 +182,30 @@ export const fr: Messages = {
   "book.day": "Choisissez un jour",
   "book.times": "Heures disponibles",
   "book.review": "Vérifier les détails",
+  "account.title": "Compte de démonstration de la clinique",
+  "account.intro":
+    "Connectez-vous avec un compte de démonstration CuraLink pour voir les demandes de la clinique, y compris celles faites à la voix.",
+  "account.email": "Courriel",
+  "account.password": "Mot de passe",
+  "account.signIn": "Se connecter",
+  "account.signingIn": "Connexion…",
+  "account.signOut": "Se déconnecter",
+  "account.signedIn":
+    "Connecté en tant que {name}. Les rendez-vous ci-dessous viennent du système de la clinique.",
+  "account.error":
+    "Échec de la connexion. Vérifiez le courriel et le mot de passe, puis réessayez.",
+  "account.notPatient":
+    "Ceci est un compte de clinicien. Utilisez la Vue médecin pour examiner les demandes.",
+  "appt.liveNotice":
+    "Connecté à la clinique de démonstration CuraLink. La Dre Sarah Chen examine chaque demande avant de la confirmer.",
+  "appt.refresh": "Actualiser",
+  "appt.loadError": "Impossible de joindre le système de la clinique. Réessayez dans un instant.",
+  "book.connected":
+    "Plages de démonstration de la clinique connectée. Votre demande reste en attente jusqu’à ce que le médecin la confirme.",
+  "book.noSlots": "Aucune plage n’est disponible avec ce médecin pour le moment.",
+  "book.error": "Votre demande n’a pas été envoyée. Veuillez réessayer.",
+  "book.alreadyRequested":
+    "Vous avez déjà une demande active pour ce suivi. Annulez-la d’abord pour choisir une autre heure.",
   "confirm.title": "Vérifiez votre rendez-vous",
   "confirm.prompt":
     "Vérifiez ces informations. Rien n’est envoyé tant que vous ne sélectionnez pas Confirmer.",

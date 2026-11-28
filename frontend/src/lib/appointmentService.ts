@@ -27,11 +27,33 @@ export type Appointment = {
   /** IANA time zone the appointment is in, e.g. "America/Toronto". */
   timeZone: string;
   status: AppointmentStatus;
+  /** Backend slot id, when the slot came from a connected clinic system. */
+  slotId?: string;
 };
 
-export type Slot = { startsAt: string; available: boolean };
+export type Slot = {
+  startsAt: string;
+  available: boolean;
+  /** Backend slot id (connected clinic only). */
+  id?: string;
+  /** IANA zone the clinic offers this slot in; the demo uses the browser's zone. */
+  timeZone?: string;
+};
+
+/** A request the clinic system refused for a reason other than the slot being taken. */
+export class BookingRequestError extends Error {
+  constructor(
+    readonly code: string,
+    message?: string,
+  ) {
+    super(message ?? code);
+    this.name = "BookingRequestError";
+  }
+}
 
 export interface AppointmentService {
+  /** True when requests go to a real clinic system (Supabase) rather than this browser. */
+  readonly connected?: boolean;
   list(): Promise<Appointment[]>;
   availability(doctorId: string, from: Date, days: number): Promise<Slot[]>;
   /** Send a request. Resolves with the saved appointment, status "requested" or "unavailable". */

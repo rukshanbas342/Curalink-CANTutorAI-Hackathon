@@ -158,3 +158,7 @@ Direct writes allowed to signed-in users: a patient may update their own `profil
 ## Demo ids (after `seed:demo`)
 
 Fixed, so fixtures can use them: Margaret's document `d0000000-0000-4000-8000-000000000001`, her follow-up section `50000000-0000-4000-8000-000000000001`, slots `51000000-0000-4000-8000-000000000001` and `…0002`. User ids come from Supabase Auth; `seed:demo` prints them.
+
+## Website sign-in (demo)
+
+The website signs in with Supabase Auth (`signInWithPassword`) using the fictional demo accounts. The presenter types the password; it is never in code, Git, a `VITE_` variable or the build. Signed in as a patient, *My appointments* uses `list_my_appointments`, `list_available_slots`, `request_appointment` and `cancel_appointment` (`frontend/src/lib/supabaseAppointmentService.ts`). Signed in as a clinician, the doctor Overview lists requests with Confirm and Decline. Signed out, the site keeps the local browser-only demo and labels it.

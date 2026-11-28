@@ -2,7 +2,7 @@
 // between patient pages (saved doctors, spoken languages, appointments, open document).
 //
 // The props are unchanged from before, so src/App.tsx needs no edits to use this version.
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LanguageSelector } from "../../components/accessibility/LanguageSelector";
 import { CuraLinkLogo } from "../../components/CuraLinkLogo";
 import { RoleSwitch } from "../../components/RoleSwitch";
@@ -20,9 +20,12 @@ import {
   type Appointment,
   type AppointmentService,
 } from "../../lib/appointmentService";
+import { useDemoAccount } from "../../lib/demoAccount";
 import type { DirectoryDoctor } from "../../lib/doctorDirectory";
 import { demoDocumentService, type DocumentService } from "../../lib/documentService";
 import { usePersistentState } from "../../lib/usePersistentState";
+import { supabase } from "../../lib/supabase";
+import { createSupabaseAppointmentService } from "../../lib/supabaseAppointmentService";
 import { onDeviceVoiceOS } from "../../lib/voice-os/intents";
 import type { VoiceOSAdapter } from "../../lib/voice-os/types";
 import { useVoiceAssistant } from "../../lib/voice-os/useVoiceAssistant";
@@ -69,10 +72,26 @@ function PatientApp({
   onRoleChange,
   reviewed,
   voiceOS = onDeviceVoiceOS,
-  appointmentService = demoAppointmentService,
+  appointmentService: injectedAppointmentService,
   documentService = demoDocumentService,
 }: PatientExperienceProps) {
   const { t, language, setLanguage, locale, nameOf } = useI18n();
+  // Signed in as a demo patient: appointments come from Supabase. Otherwise the local demo.
+  const demoAccount = useDemoAccount();
+  const patientAccount = demoAccount.account?.role === "patient" ? demoAccount.account : null;
+  const requestLanguage = useRef<() => string>(() => "en");
+  requestLanguage.current = () =>
+    ["en", "fr", "ta"].includes(language) ? language : (patientAccount?.preferredLanguage ?? "en");
+  const appointmentService = useMemo(
+    () =>
+      injectedAppointmentService ??
+      (patientAccount && supabase
+        ? createSupabaseAppointmentService(supabase, {
+            language: () => requestLanguage.current(),
+          })
+        : demoAppointmentService),
+    [injectedAppointmentService, patientAccount?.id],
+  );
   const [view, setView] = useState<PatientView>("home");
   const [apptTab, setApptTab] = useState<AppointmentTab>("mine");
   const [submitted, setSubmitted] = useState(false);
@@ -85,12 +104,33 @@ function PatientApp({
   );
   const [filters, setFilters] = useState<DoctorFiltersState>({ text: "", specialties: [] });
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [appointmentsError, setAppointmentsError] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [announcement, setAnnouncement] = useState("");
 
-  useEffect(() => {
-    appointmentService.list().then(setAppointments, () => setAppointments([]));
+  // Ignore answers from a service that has since been replaced (sign-in or sign-out).
+  const activeService = useRef(appointmentService);
+  activeService.current = appointmentService;
+  const refreshAppointments = useCallback(() => {
+    const service = appointmentService;
+    service.list().then(
+      (list) => {
+        if (activeService.current !== service) return;
+        setAppointments(list);
+        setAppointmentsError(false);
+      },
+      () => {
+        if (activeService.current !== service) return;
+        setAppointments([]);
+        setAppointmentsError(true);
+      },
+    );
   }, [appointmentService]);
+  useEffect(refreshAppointments, [refreshAppointments]);
+  // Requests can also arrive by voice, so reload whenever Appointments is opened.
+  useEffect(() => {
+    if (view === "appointments" && appointmentService.connected) refreshAppointments();
+  }, [view]);
 
   const navigate = (next: PatientView, tab?: AppointmentTab) => {
     if (tab) setApptTab(tab);
@@ -249,6 +289,18 @@ function PatientApp({
             onSpokenLanguagesChange={setSpokenLanguages}
             filters={filters}
             onFiltersChange={setFilters}
+            loadError={appointmentsError}
+            onRefresh={refreshAppointments}
+            account={
+              demoAccount.available
+                ? {
+                    name: demoAccount.account?.name ?? null,
+                    isClinician: demoAccount.account?.role === "clinician",
+                    signIn: demoAccount.signIn,
+                    signOut: demoAccount.signOut,
+                  }
+                : undefined
+            }
           />
         )}
         {view === "medications" && (

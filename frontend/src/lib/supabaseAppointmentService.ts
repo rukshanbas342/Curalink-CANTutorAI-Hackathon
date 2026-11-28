@@ -5,6 +5,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   BookingRequestError,
+  demoAppointmentService,
   type Appointment,
   type AppointmentService,
   type AppointmentStatus,
@@ -164,12 +165,18 @@ export function createSupabaseAppointmentService(
 
     async list() {
       const rows = await rpc<AppointmentRequestRow[]>(client, "list_my_appointments");
-      return Promise.all(rows.map(toAppointment));
+      const connected = await Promise.all(rows.map(toAppointment));
+      // Requests to directory doctors who aren't in the clinic system yet (demo times, this browser).
+      const local: Appointment[] = [];
+      for (const a of await demoAppointmentService.list())
+        if (!(await member(a.doctorId))) local.push(a);
+      return [...connected, ...local];
     },
 
     async availability(doctorId, from, days) {
       const m = await member(doctorId);
-      if (!m) return []; // Not on this patient's care team in the connected demo.
+      // Not in the clinic system yet (e.g. Dr. Wilson): offer demo times, kept in this browser.
+      if (!m) return demoAppointmentService.availability(doctorId, from, days);
       const to = new Date(from);
       to.setDate(to.getDate() + Math.max(days, 14));
       const rows = await rpc<SlotRow[]>(client, "list_available_slots", {
@@ -185,6 +192,7 @@ export function createSupabaseAppointmentService(
 
     async request(draft) {
       const m = await member(draft.doctorId);
+      if (!m) return demoAppointmentService.request(draft); // demo doctor: saved in this browser
       const slotId = draft.slotId ?? (m && slotIds.get(`${m.clinicianId}|${draft.startsAt}`));
       if (!m || !slotId) throw new BookingRequestError("invalid_input", "Choose a time first.");
       // One key per attempt; a lost connection is retried once with the same key, so the
@@ -206,6 +214,8 @@ export function createSupabaseAppointmentService(
     },
 
     async cancel(id) {
+      if ((await demoAppointmentService.list()).some((a) => a.id === id))
+        return demoAppointmentService.cancel(id);
       return toAppointment(
         await rpc<AppointmentRequestRow>(client, "cancel_appointment", { p_request_id: id }),
       );

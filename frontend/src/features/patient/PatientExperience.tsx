@@ -199,6 +199,9 @@ function PatientApp({
   // Opened by the VoiceOS app (voiceos-integration/website.ts): go where it asked, label it,
   // then clean the address bar. VoiceOS reads aloud itself; browsers block sound in a new tab.
   const [voiceOSRequest, setVoiceOSRequest] = useState<string | null>(null);
+  const [voiceOSDocument, setVoiceOSDocument] = useState<Omit<DocumentRequest, "nonce"> | null>(
+    null,
+  );
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
     if (p.get("voiceos") !== "1") return;
@@ -210,13 +213,15 @@ function PatientApp({
     if (langs) setSpokenLanguages(langs.split(",").filter(Boolean));
     const view = p.get("view");
     const doc = p.get("doc");
-    if (view === "documents" && doc)
-      openDocument({
+    if (view === "documents" && doc) {
+      const request = {
         id: doc,
         language: p.get("lang") || language,
         section: p.get("section") || undefined,
-      });
-    else if (view === "documents") navigate("documents");
+      };
+      openDocument(request);
+      setVoiceOSDocument(request);
+    } else if (view === "documents") navigate("documents");
     else if (view === "appointments")
       navigate("appointments", p.get("tab") === "find" ? "find" : "mine");
     setVoiceOSRequest(p.get("q") ?? "");
@@ -310,6 +315,16 @@ function PatientApp({
               <span className="font-semibold">{t("voice.viaVoiceOS")}</span>
               {voiceOSRequest && <> · “{voiceOSRequest}”</>}
             </p>
+            {voiceOSDocument && (
+              <button
+                type="button"
+                onClick={() => openDocument({ ...voiceOSDocument, autoplay: true })}
+                className="flex items-center gap-1 rounded-lg bg-teal-800 px-3 py-1.5 font-semibold text-white hover:bg-teal-700"
+              >
+                <Icon name="play" />
+                {t("voice.readHere")}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setVoiceOSRequest(null)}

@@ -458,6 +458,11 @@ function figmaLinkedPackageSourcemaps(): Plugin {
  */
 function curalinkDevApi(): Plugin {
   const SERVER_ENV = ['ELEVENLABS_API_KEY', 'ELEVENLABS_VOICE_ID']
+  const shellEnv = Object.fromEntries(SERVER_ENV.map((name) => [name, process.env[name]]))
+  const setEnv = (name: string, value: string | undefined) => {
+    if (value === undefined) delete process.env[name]
+    else process.env[name] = value
+  }
   return {
     name: 'curalink-dev-api',
     apply: 'serve',
@@ -465,8 +470,11 @@ function curalinkDevApi(): Plugin {
       server.middlewares.use('/api/tts', async (req, res, next) => {
         if (req.method !== 'POST') return next()
         try {
+          // loadEnv lets process.env override the file, so restore the shell's values first;
+          // otherwise a value from an earlier request would hide later edits to .env.local.
+          for (const name of SERVER_ENV) setEnv(name, shellEnv[name])
           const env = loadEnv(server.config.mode, server.config.root, '')
-          for (const name of SERVER_ENV) process.env[name] = env[name] ?? ''
+          for (const name of SERVER_ENV) setEnv(name, env[name])
           const chunks: Buffer[] = []
           for await (const chunk of req) chunks.push(chunk as Buffer)
           const headers = new Headers()

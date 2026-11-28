@@ -330,6 +330,17 @@ export const en = {
   "voice.replyNoDoctors":
     "No doctors in the directory speak {languages} yet. I kept the filter so you can change it.",
   "voice.replySwitched": "Done. CuraLink is now in English.",
+  "voice.checkinStart":
+    "Let’s do your daily check-in. In this demo, your answers are shared with your care team. Shall we start? Say yes or no.",
+  "voice.checkinMedicine": "Have you taken your morning medicine today? Say yes or no.",
+  "voice.checkinMissedNote":
+    "If you missed a dose, ask your pharmacist. Do not take two doses at once.",
+  "voice.checkinBreathing":
+    "How is your breathing compared with when you left hospital: the same or better, or more breathless?",
+  "voice.checkinConfirm":
+    "Here is your check-in. Morning medicine: {medicine}. Breathing: {breathing}. Shall I save it? Say yes or no.",
+  "voice.checkinNotSaved": "Okay. Nothing was saved.",
+  "voice.checkinRepeat": "Sorry, I didn’t catch that.",
   "voice.replyBookDoctor":
     "Here are {doctor}’s available times. Choose one, check the details, then confirm. Nothing is booked until you confirm.",
   "voice.replyAnswer": "From your {document}: “{section}”.",

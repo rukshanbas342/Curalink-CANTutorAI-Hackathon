@@ -58,6 +58,8 @@ const cases: [string, string][] = [
   ["If you miss a dose", "read_document"],
   ["What is furosemide 20 milligrams", "read_document"],
   ["I want to book an appointment with Sarah Chen.", "book_follow_up"],
+  ["What is Sarah Chen's availability", "book_follow_up"],
+  ["I want to complete my check-in", "start_checkin"],
   ["Speak in Tamil", "set_speaking_language"],
   ["பிரெஞ்சில் பேசுங்க", "set_speaking_language"],
   ["ஸ்பானிஷில் பேசு", "set_speaking_language"],

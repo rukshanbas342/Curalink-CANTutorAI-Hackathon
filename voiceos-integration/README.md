@@ -69,3 +69,21 @@ shown as text only, because macOS has no Tamil voice installed by default.
 - Flag rules in `store.ts` need clinical approval.
 - Confirmation card labels are English only.
 - `store.ts` is a local stand-in until the backend exists.
+
+## Saving appointment requests to Supabase (Node build)
+
+By default, requests are saved on this Mac. To send them to the team database instead:
+
+1. Ask Rukshan for the demo password. Share it privately, never in chat or Git.
+2. Put it in `voiceos-integration/.env.local` (git-ignored): `CURALINK_PATIENT_PASSWORD=...`
+   (optional `CURALINK_PATIENT_EMAIL`, default `margaret@demo.curalink.test`).
+3. Run `bun run check:backend`. It signs in and lists the open times; it sends nothing.
+4. Restart the CuraLink app in VoiceOS.
+
+The Supabase address and publishable key come from `frontend/.env`. `list_appointment_slots` and
+`request_appointment` then call the operations in [the backend contract](../docs/backend-contract.md),
+and the approval dialog still comes first. If Supabase fails, the patient is told; nothing is saved
+locally instead. Remove the password to go back to local demo mode (useful as a venue backup).
+
+Still local: instructions read aloud (`followup.ts`, because the database hides unreviewed Tamil)
+and check-ins.

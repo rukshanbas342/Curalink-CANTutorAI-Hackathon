@@ -7,6 +7,9 @@ import { speak } from './audio'
 import { clinician, formatWhen, isTaken, patient, phrases, saveRequest, sections, slots } from './followup'
 import manifest from './voiceos.integration.json'
 import { confirmAction, loadLocalKeys } from './runtime'
+import { usingSupabase } from './backend'
+import { listSupabaseSlots, requestSupabaseSlot } from './booking'
+import { notConfirmed, reply } from './reply'
 
 loadLocalKeys()
 
@@ -26,25 +29,6 @@ const describe = <T extends Record<string, z.ZodType>>(tool: string, shape: T): 
     Object.entries(shape).map(([key, type]) => [key, props[key]?.description ? type.describe(props[key].description!) : type]),
   ) as T
 }
-
-const notConfirmed = () =>
-  reply(
-    {
-      sent: false,
-      saved: false,
-      reason: 'not_confirmed',
-      agent_rules: 'Nothing was sent or saved because the patient did not confirm. Say so, and do not retry unless they ask.',
-    },
-    [
-      { type: 'header', title: 'Not sent', icon: 'x' },
-      { type: 'badges', items: [{ text: 'Not confirmed', tone: 'neutral' }] },
-    ],
-  )
-
-// Data goes to the agent; the card under _voiceos_glance is shown to the user.
-const reply = (data: object, blocks: object[]) => ({
-  content: [{ type: 'text' as const, text: JSON.stringify({ ...data, _voiceos_glance: { blocks } }) }],
-})
 
 const patientId = z.enum(['A', 'B', 'C'])
 const answer = z.enum(['yes', 'no', 'unsure'])
@@ -214,6 +198,7 @@ server.registerTool(
   'list_appointment_slots',
   { ...meta('list_appointment_slots'), inputSchema: describe('list_appointment_slots', { language: language.optional() }) },
   async ({ language: lang = patient.preferredLanguage }) => {
+    if (usingSupabase()) return listSupabaseSlots(lang)
     const options = slots.map((s, i) => ({
       option: i + 1,
       slot_id: s.id,
@@ -250,10 +235,12 @@ server.registerTool(
   'request_appointment',
   {
     ...meta('request_appointment'),
-    inputSchema: describe('request_appointment', { slot_id: z.enum(['slot-1', 'slot-2']), language: language.optional() }),
+    inputSchema: describe('request_appointment', { slot_id: z.string().trim().min(1).max(64), language: language.optional() }),
   },
   async ({ slot_id, language: lang = patient.preferredLanguage }) => {
-    const slot = slots.find((s) => s.id === slot_id)!
+    if (usingSupabase()) return requestSupabaseSlot(slot_id, lang)
+    const slot = slots.find((s) => s.id === slot_id)
+    if (!slot) throw new Error('Unknown slot_id. Nothing was sent. List the times again.')
     if (isTaken(slot_id)) {
       await speak(phrases[lang].taken, lang)
       return reply(

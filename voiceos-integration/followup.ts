@@ -51,26 +51,29 @@ export const slots = [
   { id: 'slot-2', start: '2026-12-03T19:00:00Z' },
 ] as const
 
-export const phrases: Record<Lang, { notReviewed: (title: string) => string; sent: string; taken: string }> = {
+export const phrases: Record<Lang, { notReviewed: (title: string) => string; sent: string; taken: string; already: string }> = {
   en: {
     notReviewed: (t) => `“${t}” has not been reviewed in your language yet. Here is the English version.`,
     sent: 'Your request was sent.',
     taken: 'Sorry, that time is no longer available.',
+    already: 'You already have a request for this appointment.',
   },
   fr: {
     notReviewed: (t) => `La section « ${t} » n’a pas encore été révisée en français. Voici la version anglaise.`,
     sent: 'Votre demande a été envoyée.',
     taken: 'Désolé, cette heure n’est plus disponible.',
+    already: 'Vous avez déjà une demande pour ce rendez-vous.',
   },
   ta: {
     notReviewed: (t) => `“${t}” இன்னும் தமிழில் சரிபார்க்கப்படவில்லை. இதோ ஆங்கிலப் பதிப்பு.`,
     sent: 'உங்கள் கோரிக்கை அனுப்பப்பட்டது.',
     taken: 'மன்னிக்கவும், அந்த நேரம் இப்போது கிடைக்கவில்லை.',
+    already: 'இந்தச் சந்திப்புக்கு நீங்கள் ஏற்கனவே கோரிக்கை அனுப்பியுள்ளீர்கள்.',
   },
 }
 
 /** Full ("Wednesday, December 2, 2026 at 10:30 a.m. Eastern Standard Time") or short date and time. */
-export function formatWhen(start: string, lang: Lang, short = false): string {
+export function formatWhen(start: string, lang: Lang, short = false, timeZone: string = clinician.timeZone): string {
   return new Intl.DateTimeFormat(LOCALE[lang], {
     weekday: short ? 'short' : 'long',
     year: short ? undefined : 'numeric',
@@ -78,7 +81,7 @@ export function formatWhen(start: string, lang: Lang, short = false): string {
     day: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
-    timeZone: clinician.timeZone,
+    timeZone,
     timeZoneName: short ? 'short' : 'long',
   }).format(new Date(start))
 }

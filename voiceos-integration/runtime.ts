@@ -13,14 +13,30 @@ export const standalone = basename(here) === 'dist'
 /** The voiceos-integration folder, where local demo data is saved. */
 export const ROOT = standalone ? dirname(here) : here
 
-/** Standalone only: take the ElevenLabs settings from the repo's git-ignored frontend/.env.local. */
+/**
+ * Standalone only: takes settings from files in the repo. Values already in the environment win.
+ * - frontend/.env.local (git-ignored): ElevenLabs
+ * - .env.local in this folder (git-ignored): demo patient sign-in
+ * - frontend/.env (committed, public): Supabase address and publishable key
+ */
 export function loadLocalKeys() {
-  const file = join(ROOT, '..', 'frontend', '.env.local')
-  if (!standalone || !existsSync(file)) return
-  for (const line of readFileSync(file, 'utf8').split('\n')) {
-    const match = line.match(/^\s*(ELEVENLABS_API_KEY|ELEVENLABS_VOICE_ID)\s*=\s*(.*?)\s*$/)
-    if (match && match[2] && !process.env[match[1]]) process.env[match[1]] = match[2].replace(/^["']|["']$/g, '')
+  if (!standalone) return
+  const load = (file: string, names: Record<string, string>) => {
+    if (!existsSync(file)) return
+    for (const line of readFileSync(file, 'utf8').split('\n')) {
+      const match = line.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/)
+      const name = match && names[match[1]]
+      if (name && match[2] && !process.env[name]) process.env[name] = match[2].replace(/^["']|["']$/g, '')
+    }
   }
+  const same = (...keys: string[]) => Object.fromEntries(keys.map((k) => [k, k]))
+  load(join(ROOT, '..', 'frontend', '.env.local'), same('ELEVENLABS_API_KEY', 'ELEVENLABS_VOICE_ID'))
+  if (process.env.CURALINK_BACKEND === 'local') return
+  load(join(ROOT, '.env.local'), same('CURALINK_PATIENT_EMAIL', 'CURALINK_PATIENT_PASSWORD'))
+  load(join(ROOT, '..', 'frontend', '.env'), {
+    VITE_SUPABASE_URL: 'CURALINK_SUPABASE_URL',
+    VITE_SUPABASE_ANON_KEY: 'CURALINK_SUPABASE_KEY',
+  })
 }
 
 /**

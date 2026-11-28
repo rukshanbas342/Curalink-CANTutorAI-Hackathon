@@ -131,3 +131,10 @@ const when = formatAppointment(appointment, locale); // date, time, timeZone in 
 - Speech recognition needs Chrome or Edge (Web Speech API). Other browsers get the typing fallback.
 - Word highlighting depends on the browser reporting word boundaries. Section highlighting always works.
 - Not done: right-to-left interface languages (Arabic and Urdu are spoken-language filters only), and translating the doctor dashboard.
+
+## 8. Natural voice (ElevenLabs) and Tamil documents
+
+- `lib/speech/useSpeechPlayback.ts` now speaks with ElevenLabs through `api/tts.ts` (see `lib/speech/cloudVoice.ts`) and falls back to the browser voice if that is unavailable. Same `SpeechPlayback` shape, so no component changes. Word highlighting only happens with the browser voice; section highlighting always works.
+- Needs `ELEVENLABS_API_KEY` in Vercel (server-only, no `VITE_` prefix) or `frontend/.env.local` for `pnpm dev`. Each new section read costs credits; repeats in the same visit are cached.
+- Both documents now have **Tamil** content, selectable per document while the interface stays in another language. It is an **unreviewed draft**: a Tamil speaker and the clinician must approve it.
+- `features/voice/` (a separate voice panel) is not mounted; the Ask CuraLink assistant and document reader are the patient-facing voice UI.

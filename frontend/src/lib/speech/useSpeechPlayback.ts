@@ -1,7 +1,8 @@
-// Read-aloud engine (browser speech synthesis). No UI here: components receive the state
-// and call the returned functions. A future cloud TTS can replace this hook as long as it
-// returns the same shape (SpeechPlayback).
+// Read-aloud engine. No UI here: components receive the state and call the returned functions.
+// Uses the ElevenLabs voice when it is available (see cloudVoice.ts) and the browser's speech
+// synthesis otherwise. Word highlighting only happens with the browser voice.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { cloudSpeechUrl, cloudVoiceAvailable } from "./cloudVoice";
 
 export type PlaybackState = "idle" | "playing" | "paused";
 
@@ -53,7 +54,7 @@ const matchesLocale = (voice: SpeechSynthesisVoice, locale: string) => {
 export function useSpeechPlayback({
   onFinished,
 }: { onFinished?: () => void } = {}): SpeechPlayback {
-  const supported = !!synth();
+  const supported = !!synth() || cloudVoiceAvailable();
   const voices = useVoices();
   const [state, setState] = useState<PlaybackState>("idle");
   const [index, setIndex] = useState(0);
@@ -74,13 +75,27 @@ export function useSpeechPlayback({
   voicesRef.current = voices;
   const finishedRef = useRef(onFinished);
   finishedRef.current = onFinished;
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const pausedRef = useRef(false);
 
-  const speakAt = useCallback((i: number) => {
+  /** Silences whichever voice is currently speaking. */
+  const silence = useCallback(() => {
+    audioRef.current?.pause();
+    audioRef.current = null;
+    synth()?.cancel();
+  }, []);
+
+  /** After a segment: carry on to the next one, or report that reading has finished. */
+  const advance = useRef<(i: number) => void>(() => {});
+
+  const speakWithBrowser = useCallback((i: number, mine: number) => {
     const s = synth();
     const text = job.current.segments[i];
-    if (!s || text === undefined) return;
-    const mine = ++token.current;
-    s.cancel();
+    if (!s) {
+      setError("failed");
+      setState("idle");
+      return;
+    }
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = job.current.locale;
     const voice = voicesRef.current.find((v) => matchesLocale(v, job.current.locale));
@@ -93,13 +108,7 @@ export function useSpeechPlayback({
     };
     utterance.onend = () => {
       if (mine !== token.current) return;
-      setWord(null);
-      if (job.current.continuous && i + 1 < job.current.segments.length) {
-        speakAt(i + 1);
-      } else {
-        setState("idle");
-        finishedRef.current?.();
-      }
+      advance.current(i);
     };
     utterance.onerror = (e) => {
       if (mine !== token.current || e.error === "interrupted" || e.error === "canceled") return;
@@ -107,13 +116,53 @@ export function useSpeechPlayback({
       setState("idle");
       setWord(null);
     };
-    indexRef.current = i;
-    setIndex(i);
-    setWord(null);
-    setError(null);
-    setState("playing");
     s.speak(utterance);
+    if (pausedRef.current) s.pause();
   }, []);
+
+  const speakAt = useCallback(
+    (i: number) => {
+      const text = job.current.segments[i];
+      if (text === undefined) return;
+      const mine = ++token.current;
+      silence();
+      pausedRef.current = false;
+      indexRef.current = i;
+      setIndex(i);
+      setWord(null);
+      setError(null);
+      setState("playing");
+      if (!cloudVoiceAvailable()) return speakWithBrowser(i, mine);
+      void cloudSpeechUrl(text).then((url) => {
+        if (mine !== token.current) return;
+        if (!url) return speakWithBrowser(i, mine);
+        const audio = new Audio(url);
+        audio.playbackRate = rateRef.current;
+        audio.onended = () => {
+          if (mine === token.current) advance.current(i);
+        };
+        audioRef.current = audio;
+        // Autoplay can be refused by the browser: use its own voice instead.
+        if (!pausedRef.current)
+          audio.play().catch(() => {
+            if (mine !== token.current || pausedRef.current) return;
+            audioRef.current = null;
+            speakWithBrowser(i, mine);
+          });
+      });
+    },
+    [silence, speakWithBrowser],
+  );
+
+  advance.current = (i) => {
+    setWord(null);
+    if (job.current.continuous && i + 1 < job.current.segments.length) {
+      speakAt(i + 1);
+    } else {
+      setState("idle");
+      finishedRef.current?.();
+    }
+  };
 
   const play: SpeechPlayback["play"] = useCallback(
     (segments, { locale, start = 0, continuous = false }) => {
@@ -124,16 +173,20 @@ export function useSpeechPlayback({
   );
   const stop = useCallback(() => {
     token.current++;
-    synth()?.cancel();
+    silence();
     setState("idle");
     setWord(null);
-  }, []);
+  }, [silence]);
   const pause = useCallback(() => {
+    pausedRef.current = true;
+    audioRef.current?.pause();
     synth()?.pause();
     setState("paused");
   }, []);
   const resume = useCallback(() => {
-    synth()?.resume();
+    pausedRef.current = false;
+    if (audioRef.current) void audioRef.current.play().catch(() => setState("idle"));
+    else synth()?.resume();
     setState("playing");
   }, []);
   const repeat = useCallback(() => speakAt(indexRef.current), [speakAt]);
@@ -141,22 +194,24 @@ export function useSpeechPlayback({
     (next: number) => {
       rateRef.current = next;
       setRateState(next);
+      if (audioRef.current) audioRef.current.playbackRate = next;
       // Speech synthesis can't change speed mid-utterance: restart the current section.
-      if (synth()?.speaking) speakAt(indexRef.current);
+      else if (synth()?.speaking) speakAt(indexRef.current);
     },
     [speakAt],
   );
   const hasVoice = useCallback(
-    (locale: string) => !voices.length || voices.some((v) => matchesLocale(v, locale)),
+    (locale: string) =>
+      cloudVoiceAvailable() || !voices.length || voices.some((v) => matchesLocale(v, locale)),
     [voices],
   );
 
   useEffect(
     () => () => {
       token.current++;
-      synth()?.cancel();
+      silence();
     },
-    [],
+    [silence],
   );
 
   return {

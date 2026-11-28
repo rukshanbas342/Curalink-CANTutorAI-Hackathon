@@ -8,7 +8,8 @@
 // Typed requests skip the transcript step (the patient already wrote exactly what they meant).
 import { useCallback, useRef, useState } from "react";
 import { useSpeechPlayback } from "../speech/useSpeechPlayback";
-import { useSpeechRecognition, type RecognitionError } from "../speech/useSpeechRecognition";
+import { useCloudRecognition } from "../speech/useCloudRecognition";
+import type { RecognitionError } from "../speech/useSpeechRecognition";
 import type {
   VoiceContext,
   VoiceIntent,
@@ -81,7 +82,7 @@ export function useVoiceAssistant({
   // Act on what was heard straight away; it appears in the conversation as "You: …", and the
   // patient can simply say it again if it was misheard.
   const submitRef = useRef<(text: string) => void>(() => {});
-  const recognition = useSpeechRecognition({
+  const recognition = useCloudRecognition({
     onFinal: (heard) => submitRef.current(heard),
     onError,
   });

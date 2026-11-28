@@ -420,6 +420,25 @@ export function parseIntent(utterance: string): VoiceIntent {
 
   // Documents. Medication beats discharge ("read my medication instructions").
   const docLanguage = languages[0];
+  // A question about one medicine, or a missed dose: read just that part.
+  const medicine = ["furosemide", "ramipril", "bisoprolol"].find((m) => t.includes(m));
+  if (
+    /\b(miss|missed|forgot|forget)\b/.test(t) &&
+    /\b(dose|pill|tablet|medicine|medication)/.test(t)
+  )
+    return {
+      type: "read_document",
+      document: "medication",
+      section: "missed-dose",
+      language: docLanguage,
+    };
+  if (medicine)
+    return {
+      type: "read_document",
+      document: "medication",
+      section: medicine,
+      language: docLanguage,
+    };
   if (has(t, WORDS.recommendations))
     return {
       type: "read_document",

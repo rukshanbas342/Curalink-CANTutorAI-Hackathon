@@ -10,7 +10,7 @@
 const MAX_CHARS = 500;
 const DEFAULT_MODEL = "gpt-4o-mini";
 
-const LANGUAGES = ["en", "fr", "es", "pa", "hi", "zh", "ar", "ta", "ur"] as const;
+const LANGUAGES = ["en", "fr", "es", "pa", "hi", "zh", "yue", "ar", "ta", "ur"] as const;
 const INTENTS = [
   "emergency",
   "switch_language",
@@ -20,10 +20,22 @@ const INTENTS = [
   "next_appointment",
   "book_follow_up",
   "find_doctor",
+  "not_covered",
   "unknown",
 ] as const;
 const DOCUMENTS = ["discharge", "medication", "current"] as const;
-const SECTIONS = ["reason", "medicines", "recommendations", "warning-signs", "follow-up"] as const;
+const SECTIONS = [
+  "reason",
+  "medicines",
+  "recommendations",
+  "warning-signs",
+  "follow-up",
+  "furosemide",
+  "ramipril",
+  "bisoprolol",
+  "missed-dose",
+] as const;
+const MEDICATION_SECTIONS = ["furosemide", "ramipril", "bisoprolol", "missed-dose"];
 
 const INSTRUCTIONS = `You route requests from a patient using CuraLink, a post-discharge app. The request can be in any language. Pick the single best action. Never answer the request yourself.
 
@@ -32,11 +44,15 @@ Actions:
 - switch_language: change the app's menus to another language (language = en, fr, es, pa or hi only).
 - set_speaking_language: talk or reply in another language ("speak in Tamil", "answer in French"). Menus stay the same.
 - open_documents: show the list of medical documents.
-- read_document: read or explain a document. document = discharge (discharge summary, doctor's notes, instructions, what to do after hospital), medication (medicines, prescription, doses) or current (the one open). section when they ask for part of it: recommendations (next steps, what to do now, doctor's advice), medicines, warning-signs (when to get help), follow-up (follow-up visit), reason (why they were in hospital). language = the language they want it in, if they named one.
+- read_document: read a document, or ANSWER A QUESTION by reading the one section that answers it. Sections:
+  discharge: reason (why they were in hospital), medicines (overview of their medicines), recommendations (next steps, daily weighing, salt, walking, rest), warning-signs (when to get help, weight gain, swelling, chest pain), follow-up (follow-up visit)
+  medication: furosemide (Furosemide 20 mg: what it is, when to take it), ramipril (Ramipril 5 mg, dizziness), bisoprolol (Bisoprolol 2.5 mg), missed-dose (what to do if a dose is missed)
+  Set document to the document the section belongs to. Leave section null to read the whole document. language = the language they want it in, if they named one.
+- not_covered: a health or medicine question these sections do not answer (side effects not listed, other drugs, alcohol, diet details, dose changes, symptoms advice). Never guess.
 - next_appointment: when is the next appointment, or appointment status.
 - book_follow_up: book, schedule or request an appointment.
 - find_doctor: find or list doctors. languages = languages the doctor should speak.
-- unknown: anything else (weather, chit-chat, medical questions the documents don't cover).
+- unknown: anything else (weather, chit-chat).
 
 Rules:
 - Prefer read_document over open_documents whenever the patient wants to know, hear or understand something (next steps, what to do, which pills, what the doctor said). open_documents is only for "show me my documents / files".
@@ -48,25 +64,35 @@ Examples:
 "what are my next steps" -> read_document, discharge, recommendations
 "இப்போ நான் என்ன பண்ணணும்?" -> read_document, discharge, recommendations
 "which pills do I take in the morning" -> read_document, medication
+"what are my medications" / "are my medications" / "my medicines" -> read_document, medication
+"what is furosemide 20 milligrams" -> read_document, medication, furosemide
+"if I miss a dose" / "I forgot my pill" -> read_document, medication, missed-dose
+"I feel dizzy when I stand up" -> read_document, medication, ramipril
+"can I drink alcohol with my pills" -> not_covered
 "explain my doctor's notes in Tamil" -> read_document, discharge, language ta
 "when should I go to the emergency room" -> read_document, discharge, warning-signs
 "show me my files" -> open_documents
 "tamilil pesu" / "speak Tamil" -> set_speaking_language ta
 "mets l'application en français" -> switch_language fr
 
-Language codes: en English, fr French, es Spanish, pa Punjabi, hi Hindi, zh Mandarin, ar Arabic, ta Tamil, ur Urdu.`;
+Language codes: en English, fr French, es Spanish, pa Punjabi, hi Hindi, zh Mandarin, yue Cantonese, ar Arabic, ta Tamil, ur Urdu. For set_speaking_language, any other ISO 639 code is fine too.`;
 
 const nullable = (schema: object) => ({ anyOf: [schema, { type: "null" }] });
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["type", "language", "document", "section", "languages"],
+  required: ["type", "language", "document", "section", "languages", "spoken_language"],
   properties: {
     type: { type: "string", enum: INTENTS },
-    language: nullable({ type: "string", enum: LANGUAGES }),
+    language: nullable({ type: "string" }),
     document: nullable({ type: "string", enum: DOCUMENTS }),
     section: nullable({ type: "string", enum: SECTIONS }),
     languages: { type: "array", items: { type: "string", enum: LANGUAGES } },
+    spoken_language: {
+      type: "string",
+      description:
+        "ISO 639 code of the language the request is spoken in: en, ta, zh (Mandarin), yue (Cantonese), fr, es, hi, pa, ar, ur, ko, vi, tl, etc. Mixed Tamil and English counts as ta. Chinese with Cantonese words or particles (嘅 咗 喺 係 唔 冇 點 呀 啲 佢 乜 嘢) is yue, not zh.",
+    },
   },
 };
 
@@ -76,6 +102,7 @@ type Routed = {
   document: string | null;
   section: string | null;
   languages: string[];
+  spoken_language?: string;
 };
 
 const json = (status: number, body: object) =>
@@ -89,7 +116,10 @@ const has = <T extends readonly string[]>(list: T, value: unknown): value is T[n
 
 /** Turn the model's answer into an app intent, dropping anything outside the allowed values. */
 export function toIntent(routed: Routed) {
-  const language = has(LANGUAGES, routed.language) ? routed.language : undefined;
+  const language =
+    typeof routed.language === "string" && /^[a-z]{2,3}$/.test(routed.language)
+      ? routed.language
+      : undefined;
   switch (routed.type) {
     case "switch_language":
       return language && ["en", "fr", "es", "pa", "hi"].includes(language)
@@ -102,7 +132,11 @@ export function toIntent(routed: Routed) {
     case "read_document":
       return {
         type: "read_document",
-        document: has(DOCUMENTS, routed.document) ? routed.document : "discharge",
+        document: MEDICATION_SECTIONS.includes(routed.section ?? "")
+          ? "medication"
+          : has(DOCUMENTS, routed.document)
+            ? routed.document
+            : "discharge",
         ...(language ? { language } : {}),
         ...(has(SECTIONS, routed.section) ? { section: routed.section } : {}),
       };
@@ -162,7 +196,15 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const data = await upstream.json();
     const routed = JSON.parse(data.choices[0].message.content) as Routed;
-    return json(200, { intent: toIntent(routed) });
+    let spoken = /^[a-z]{2,3}$/.test(routed.spoken_language ?? "")
+      ? routed.spoken_language
+      : undefined;
+    // Models often label Cantonese as Mandarin; Cantonese-only words settle it.
+    if (spoken === "zh" && /[嘅咗喺係唔冇點呀啲佢乜嘢哋]/.test(text)) spoken = "yue";
+    const intent = toIntent(routed);
+    if (spoken === "yue" && intent.type === "read_document" && intent.language === "zh")
+      intent.language = "yue";
+    return json(200, { intent, spoken });
   } catch {
     return json(502, { error: "Request understanding returned an unexpected answer." });
   }

@@ -76,8 +76,11 @@ export function startBridge(ask: (text: string, language?: string) => Promise<ob
     }
     res.writeHead(404).end()
   })
-  // Another CuraLink process may already own the port (VoiceOS can start several): that's fine.
-  server.on('error', () => {})
+  // If the port is busy (another CuraLink copy, or one that is shutting down), keep trying
+  // every few seconds instead of giving up, so the website always finds this app.
+  server.on('error', () => {
+    setTimeout(() => server.listen(BRIDGE_PORT, '127.0.0.1'), 3000).unref()
+  })
   server.listen(BRIDGE_PORT, '127.0.0.1')
   server.unref()
 }

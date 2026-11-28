@@ -38,6 +38,13 @@
         "slot_id": "slot-1"
       },
       "expectedGlanceBlocks": 2
+    },
+    "ask_curalink": {
+      "args": {
+        "request": "What are my next steps",
+        "language": "en"
+      },
+      "expectedGlanceBlocks": 2
     }
   }
 }

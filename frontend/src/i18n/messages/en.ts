@@ -189,14 +189,9 @@ export const en = {
   "account.title": "Clinic demo account",
   "account.intro":
     "Sign in with a CuraLink demo account to see the clinic's requests, including ones made by voice.",
-  "account.email": "Email",
-  "account.password": "Password",
   "account.signIn": "Sign in",
-  "account.signingIn": "Signing in…",
   "account.signOut": "Sign out",
   "account.signedIn": "Signed in as {name}. Appointments below come from the clinic system.",
-  "account.error": "Sign-in failed. Check the email and password and try again.",
-  "account.notPatient": "This is a clinician account. Use the Doctor view to review requests.",
   "appt.liveNotice":
     "Connected to the CuraLink demo clinic. Dr. Sarah Chen reviews each request before it is confirmed.",
   "appt.refresh": "Refresh",
@@ -277,9 +272,12 @@ export const en = {
   // Voice OS
   "voice.open": "Ask CuraLink",
   "voice.title": "CuraLink",
+  "voice.viaVoiceOS": "Opened by VoiceOS",
+  "voice.readHere": "Read aloud here",
+  "voice.speakIn": "Speak in",
   "voice.subtitle": "Your healthcare assistant",
   "voice.close": "Close assistant",
-  "voice.mode": "On-device demo mode",
+  "voice.mode": "Demo data",
   "voice.stateReady": "Tap the microphone and speak",
   "voice.stateListening": "Listening…",
   "voice.stateProcessing": "Working on it…",
@@ -291,6 +289,14 @@ export const en = {
   "voice.stateUnsupported": "Voice input isn’t available in this browser. Type your request below.",
   "voice.stateError": "Sorry, I didn’t catch that",
   "voice.stateErrorHelp": "Try again, or type your request.",
+  "voice.error.network":
+    "Chrome couldn’t reach its speech service. Check your internet connection, or use Google Chrome (other browsers often can’t do voice input).",
+  "voice.error.microphone":
+    "No microphone could be used. On a Mac, open System Settings → Privacy & Security → Microphone and turn on your browser, then reload this page.",
+  "voice.error.language":
+    "This browser can’t recognise {language} speech. Choose another language under “Speak in”, or type your request.",
+  "voice.error.no-speech": "I didn’t hear anything. Tap the microphone, then speak clearly.",
+  "voice.error.failed": "Voice input stopped unexpectedly. Try again, or type your request.",
   "voice.start": "Start listening",
   "voice.stop": "Stop listening",
   "voice.retry": "Try again",
@@ -311,7 +317,7 @@ export const en = {
   "voice.replyDocuments": "I opened your medical documents. Which one would you like?",
   "voice.replyReadDocument": "Here is your {document} in {language}. Shall I read it aloud?",
   "voice.replyRecommendations":
-    "Your doctor’s recommendations are in your discharge summary. I opened that section in {language}.",
+    "Reading your doctor’s recommendations from your discharge summary in {language}.",
   "voice.replyNextAppointment":
     "Your next appointment request is with {doctor} on {date} at {time}. Status: {status}.",
   "voice.replyNoAppointment":
@@ -322,8 +328,11 @@ export const en = {
   "voice.replyNoDoctors":
     "No doctors in the directory speak {languages} yet. I kept the filter so you can change it.",
   "voice.replySwitched": "Done. CuraLink is now in English.",
-  "voice.replyMedications":
-    "Here are your medication instructions in {language}. Shall I read them?",
+  "voice.replyReading": "Reading your {document} in {language}.",
+  "voice.replyAllDoctors":
+    "Here are the {count} doctors in the directory. You can filter them by language.",
+  "voice.replySpeaking": "Okay, I’ll listen and reply in {language}. The menus stay the same.",
+  "voice.replyMedications": "Reading your medication instructions in {language}.",
   "voice.replyEmergency":
     "This sounds urgent. If you have chest pain, severe trouble breathing or feel faint, call 911 now. CuraLink cannot contact emergency services.",
   "voice.replyUnknown":

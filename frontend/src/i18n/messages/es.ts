@@ -182,17 +182,10 @@ export const es: Messages = {
   "account.title": "Cuenta de demostración de la clínica",
   "account.intro":
     "Inicie sesión con una cuenta de demostración de CuraLink para ver las solicitudes de la clínica, incluidas las hechas por voz.",
-  "account.email": "Correo electrónico",
-  "account.password": "Contraseña",
   "account.signIn": "Iniciar sesión",
-  "account.signingIn": "Iniciando sesión…",
   "account.signOut": "Cerrar sesión",
   "account.signedIn":
     "Sesión iniciada como {name}. Las citas de abajo vienen del sistema de la clínica.",
-  "account.error":
-    "No se pudo iniciar sesión. Revise el correo y la contraseña e inténtelo de nuevo.",
-  "account.notPatient":
-    "Esta es una cuenta de profesional clínico. Use la Vista del médico para revisar las solicitudes.",
   "appt.liveNotice":
     "Conectado a la clínica de demostración de CuraLink. La Dra. Sarah Chen revisa cada solicitud antes de confirmarla.",
   "appt.refresh": "Actualizar",
@@ -271,9 +264,12 @@ export const es: Messages = {
 
   "voice.open": "Pregunte a CuraLink",
   "voice.title": "CuraLink",
+  "voice.viaVoiceOS": "Abierto por VoiceOS",
+  "voice.readHere": "Leer en voz alta aquí",
+  "voice.speakIn": "Hablar en",
   "voice.subtitle": "Su asistente de salud",
   "voice.close": "Cerrar el asistente",
-  "voice.mode": "Modo demo en el dispositivo",
+  "voice.mode": "Datos de demostración",
   "voice.stateReady": "Toque el micrófono y hable",
   "voice.stateListening": "Escuchando…",
   "voice.stateProcessing": "Trabajando en ello…",
@@ -286,6 +282,14 @@ export const es: Messages = {
     "La entrada de voz no está disponible en este navegador. Escriba su solicitud abajo.",
   "voice.stateError": "Lo siento, no le entendí",
   "voice.stateErrorHelp": "Inténtelo de nuevo o escriba su solicitud.",
+  "voice.error.network":
+    "Chrome no pudo conectar con su servicio de voz. Revise su conexión a Internet o use Google Chrome.",
+  "voice.error.microphone":
+    "No se puede usar ningún micrófono. En Mac: Ajustes del Sistema → Privacidad y seguridad → Micrófono, active su navegador y recargue la página.",
+  "voice.error.language":
+    "Este navegador no reconoce el {language} hablado. Elija otro idioma en «Hablar en» o escriba su solicitud.",
+  "voice.error.no-speech": "No oí nada. Toque el micrófono y hable con claridad.",
+  "voice.error.failed": "La entrada de voz se detuvo. Inténtelo de nuevo o escriba su solicitud.",
   "voice.start": "Empezar a escuchar",
   "voice.stop": "Dejar de escuchar",
   "voice.retry": "Intentar de nuevo",
@@ -307,7 +311,7 @@ export const es: Messages = {
   "voice.replyReadDocument":
     "Aquí está su {document} en {language}. ¿Quiere que lo lea en voz alta?",
   "voice.replyRecommendations":
-    "Las recomendaciones de su médico están en su resumen de alta. Abrí esa sección en {language}.",
+    "Leyendo las recomendaciones de su médico de su resumen de alta en {language}.",
   "voice.replyNextAppointment":
     "Su próxima solicitud de cita es con {doctor} el {date} a las {time}. Estado: {status}.",
   "voice.replyNoAppointment": "Todavía no tiene solicitudes de cita. ¿Quiere buscar un médico?",
@@ -317,8 +321,12 @@ export const es: Messages = {
   "voice.replyNoDoctors":
     "Ningún médico del directorio habla {languages} todavía. Mantuve el filtro para que pueda cambiarlo.",
   "voice.replySwitched": "Listo. CuraLink ahora está en español.",
-  "voice.replyMedications":
-    "Aquí están las instrucciones de sus medicamentos en {language}. ¿Quiere que las lea?",
+  "voice.replyReading": "Leyendo su {document} en {language}.",
+  "voice.replyAllDoctors":
+    "Estos son los {count} médicos del directorio. Puede filtrarlos por idioma.",
+  "voice.replySpeaking":
+    "De acuerdo, le escucharé y responderé en {language}. Los menús no cambian.",
+  "voice.replyMedications": "Leyendo sus instrucciones de medicamentos en {language}.",
   "voice.replyEmergency":
     "Esto parece urgente. Si tiene dolor en el pecho, mucha dificultad para respirar o se siente desmayar, llame al 911 ahora. CuraLink no puede contactar a los servicios de emergencia.",
   "voice.replyUnknown":

@@ -20,6 +20,8 @@ export type DocumentRef = "discharge" | "medication" | "current";
 export type VoiceIntent =
   | { type: "emergency" }
   | { type: "switch_language"; language: InterfaceLanguage }
+  /** Listen and reply in another language; the menus stay as they are. */
+  | { type: "set_speaking_language"; language: string }
   | { type: "open_documents" }
   | {
       type: "read_document";
@@ -43,6 +45,10 @@ export type VoiceReply = {
   /** Language code of the reply text, for the lang attribute. */
   language: string;
   actions?: VoiceAction[];
+  /** Don't read this reply aloud: something else (the document reader) is speaking. */
+  silent?: boolean;
+  /** The same answer in another language, without repeating any navigation. */
+  retranslate?: (language: string) => Promise<VoiceReply>;
   /** Mark replies that must be visually emphasised, e.g. emergencies. */
   tone?: "default" | "urgent";
 };
@@ -51,7 +57,11 @@ export type VoiceTurn =
   | { role: "patient"; text: string; id: number }
   | ({ role: "assistant"; id: number } & VoiceReply);
 
-export type VoiceContext = { language: InterfaceLanguage };
+export type VoiceContext = {
+  language: InterfaceLanguage;
+  /** Language the patient is speaking with the assistant, if different. */
+  speaking?: string;
+};
 
 /**
  * Integration point for the real CuraLink Voice OS (or any NLU/LLM service).

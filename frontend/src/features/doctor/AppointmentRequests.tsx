@@ -97,29 +97,16 @@ export function AppointmentRequests() {
 
       <div className="mt-3">
         <DemoSignIn
-          accountName={demo.account?.name ?? null}
-          emailPlaceholder="sarah.chen@demo.curalink.test"
-          onSignIn={demo.signIn}
-          onSignOut={demo.signOut}
+          accountName={clinician?.name ?? null}
+          onSignIn={() => demo.openSignIn("doctor")}
           labels={{
-            title: "Clinic demo account",
+            title: "Clinic account",
             intro:
-              "Sign in as a clinician demo account to review requests from patients, including ones made by voice.",
-            email: "Email",
-            password: "Password",
+              "Sign in through the Doctor portal to review requests from patients, including ones made by voice.",
             signIn: "Sign in",
-            signingIn: "Signing in…",
-            signOut: "Sign out",
-            signedIn: `Signed in as ${demo.account?.name ?? ""}.`,
-            error: "Sign-in failed. Check the email and password and try again.",
+            signedIn: `Signed in as ${clinician?.name ?? ""}.`,
           }}
-        >
-          {demo.account && !clinician && (
-            <p className="mt-3 text-sm text-amber-800">
-              This is a patient account. Sign out and sign in as a clinician to review requests.
-            </p>
-          )}
-        </DemoSignIn>
+        />
       </div>
 
       {error && (

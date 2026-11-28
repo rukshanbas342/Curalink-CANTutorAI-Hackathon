@@ -2,7 +2,7 @@
 // Uses the ElevenLabs voice when it is available (see cloudVoice.ts) and the browser's speech
 // synthesis otherwise. Word highlighting only happens with the browser voice.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { cloudSpeechUrl, cloudVoiceAvailable } from "./cloudVoice";
+import { cloudSpeechUrl, cloudSupports, cloudVoiceAvailable } from "./cloudVoice";
 
 export type PlaybackState = "idle" | "playing" | "paused";
 
@@ -96,9 +96,16 @@ export function useSpeechPlayback({
       setState("idle");
       return;
     }
+    const voice = voicesRef.current.find((v) => matchesLocale(v, job.current.locale));
+    // No voice for this language (e.g. Tamil on most computers): an English voice would only
+    // read the numbers and punctuation, so stop and report it instead.
+    if (!voice && voicesRef.current.length) {
+      setError("failed");
+      setState("idle");
+      return;
+    }
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = job.current.locale;
-    const voice = voicesRef.current.find((v) => matchesLocale(v, job.current.locale));
     if (voice) utterance.voice = voice;
     utterance.rate = rateRef.current;
     utterance.onboundary = (e) => {
@@ -132,7 +139,8 @@ export function useSpeechPlayback({
       setWord(null);
       setError(null);
       setState("playing");
-      if (!cloudVoiceAvailable()) return speakWithBrowser(i, mine);
+      if (!cloudVoiceAvailable() || !cloudSupports(job.current.locale))
+        return speakWithBrowser(i, mine);
       void cloudSpeechUrl(text).then((url) => {
         if (mine !== token.current) return;
         if (!url) return speakWithBrowser(i, mine);
@@ -202,7 +210,9 @@ export function useSpeechPlayback({
   );
   const hasVoice = useCallback(
     (locale: string) =>
-      cloudVoiceAvailable() || !voices.length || voices.some((v) => matchesLocale(v, locale)),
+      (cloudVoiceAvailable() && cloudSupports(locale)) ||
+      !voices.length ||
+      voices.some((v) => matchesLocale(v, locale)),
     [voices],
   );
 

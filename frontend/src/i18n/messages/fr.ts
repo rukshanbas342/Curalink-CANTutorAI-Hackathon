@@ -185,17 +185,10 @@ export const fr: Messages = {
   "account.title": "Compte de démonstration de la clinique",
   "account.intro":
     "Connectez-vous avec un compte de démonstration CuraLink pour voir les demandes de la clinique, y compris celles faites à la voix.",
-  "account.email": "Courriel",
-  "account.password": "Mot de passe",
   "account.signIn": "Se connecter",
-  "account.signingIn": "Connexion…",
   "account.signOut": "Se déconnecter",
   "account.signedIn":
     "Connecté en tant que {name}. Les rendez-vous ci-dessous viennent du système de la clinique.",
-  "account.error":
-    "Échec de la connexion. Vérifiez le courriel et le mot de passe, puis réessayez.",
-  "account.notPatient":
-    "Ceci est un compte de clinicien. Utilisez la Vue médecin pour examiner les demandes.",
   "appt.liveNotice":
     "Connecté à la clinique de démonstration CuraLink. La Dre Sarah Chen examine chaque demande avant de la confirmer.",
   "appt.refresh": "Actualiser",
@@ -276,9 +269,12 @@ export const fr: Messages = {
 
   "voice.open": "Demandez à CuraLink",
   "voice.title": "CuraLink",
+  "voice.viaVoiceOS": "Ouvert par VoiceOS",
+  "voice.readHere": "Lire à voix haute ici",
+  "voice.speakIn": "Parler en",
   "voice.subtitle": "Votre assistant santé",
   "voice.close": "Fermer l’assistant",
-  "voice.mode": "Mode démo sur l’appareil",
+  "voice.mode": "Données de démonstration",
   "voice.stateReady": "Touchez le micro et parlez",
   "voice.stateListening": "À l’écoute…",
   "voice.stateProcessing": "Je m’en occupe…",
@@ -291,6 +287,14 @@ export const fr: Messages = {
     "La saisie vocale n’est pas disponible dans ce navigateur. Écrivez votre demande ci-dessous.",
   "voice.stateError": "Désolé, je n’ai pas compris",
   "voice.stateErrorHelp": "Réessayez ou écrivez votre demande.",
+  "voice.error.network":
+    "Chrome n’a pas pu joindre son service vocal. Vérifiez votre connexion Internet ou utilisez Google Chrome.",
+  "voice.error.microphone":
+    "Aucun micro n’est utilisable. Sur Mac : Réglages Système → Confidentialité et sécurité → Micro, activez votre navigateur, puis rechargez la page.",
+  "voice.error.language":
+    "Ce navigateur ne reconnaît pas le {language} parlé. Choisissez une autre langue sous « Parler en » ou écrivez votre demande.",
+  "voice.error.no-speech": "Je n’ai rien entendu. Touchez le micro, puis parlez clairement.",
+  "voice.error.failed": "La saisie vocale s’est arrêtée. Réessayez ou écrivez votre demande.",
   "voice.start": "Commencer l’écoute",
   "voice.stop": "Arrêter l’écoute",
   "voice.retry": "Réessayer",
@@ -311,7 +315,7 @@ export const fr: Messages = {
   "voice.replyDocuments": "J’ai ouvert vos documents médicaux. Lequel voulez-vous ?",
   "voice.replyReadDocument": "Voici votre {document} en {language}. Voulez-vous que je le lise ?",
   "voice.replyRecommendations":
-    "Les recommandations de votre médecin se trouvent dans votre résumé de sortie. J’ai ouvert cette section en {language}.",
+    "Je lis les recommandations de votre médecin, tirées de votre résumé de sortie, en {language}.",
   "voice.replyNextAppointment":
     "Votre prochaine demande de rendez-vous est avec {doctor} le {date} à {time}. Statut : {status}.",
   "voice.replyNoAppointment":
@@ -322,8 +326,12 @@ export const fr: Messages = {
   "voice.replyNoDoctors":
     "Aucun médecin de l’annuaire ne parle encore {languages}. J’ai gardé le filtre pour que vous puissiez le modifier.",
   "voice.replySwitched": "C’est fait. CuraLink est maintenant en français.",
-  "voice.replyMedications":
-    "Voici vos consignes de médicaments en {language}. Voulez-vous que je les lise ?",
+  "voice.replyReading": "Je lis votre {document} en {language}.",
+  "voice.replyAllDoctors":
+    "Voici les {count} médecins de l’annuaire. Vous pouvez les filtrer par langue.",
+  "voice.replySpeaking":
+    "D’accord, je vous écoute et je réponds en {language}. Les menus ne changent pas.",
+  "voice.replyMedications": "Je lis vos consignes de médicaments en {language}.",
   "voice.replyEmergency":
     "Cela semble urgent. En cas de douleur thoracique, de grande difficulté à respirer ou de malaise, composez le 911 maintenant. CuraLink ne peut pas contacter les services d’urgence.",
   "voice.replyUnknown":

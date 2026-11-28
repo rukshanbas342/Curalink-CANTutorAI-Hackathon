@@ -4,8 +4,9 @@
 // The props are unchanged from before, so src/App.tsx needs no edits to use this version.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LanguageSelector } from "../../components/accessibility/LanguageSelector";
-import { CuraLinkLogo } from "../../components/CuraLinkLogo";
+import { AccountMenu } from "../../components/auth/AccountMenu";
 import { Icon } from "../../components/Icon";
+import { CuraLinkLogo } from "../../components/CuraLinkLogo";
 import { button } from "../../components/ui";
 import { RoleSwitch } from "../../components/RoleSwitch";
 import { VoiceAssistant } from "../../components/voice-os/VoiceAssistant";
@@ -27,9 +28,18 @@ import type { DirectoryDoctor } from "../../lib/doctorDirectory";
 import { demoDocumentService, type DocumentService } from "../../lib/documentService";
 import { useAccessibilitySettings } from "../../lib/accessibilitySettings";
 import { usePersistentState } from "../../lib/usePersistentState";
+import {
+  VOICE_LANGUAGES,
+  isVoiceLanguage,
+  translateVoice,
+  voiceLanguageName,
+  voiceLocale,
+  type VoiceLanguage,
+} from "../../i18n/voiceLanguages";
 import { supabase } from "../../lib/supabase";
 import { createSupabaseAppointmentService } from "../../lib/supabaseAppointmentService";
-import { onDeviceVoiceOS } from "../../lib/voice-os/intents";
+import { stopVoiceOS, subscribeVoiceOS } from "../../lib/voice-os/bridge";
+import { connectedVoiceOS, handledByVoiceOS } from "../../lib/voice-os/connected";
 import type { VoiceOSAdapter } from "../../lib/voice-os/types";
 import { useVoiceAssistant } from "../../lib/voice-os/useVoiceAssistant";
 import type { Role } from "../../types";
@@ -55,6 +65,8 @@ export type PatientExperienceProps = {
   onCheckIn: (concern: boolean) => void;
   onRoleChange: (role: Role) => void;
   reviewed: boolean;
+  /** Signed-in patient; replaces the demo role switch. */
+  account?: { name: string; onSignOut: () => Promise<void> };
   /** Integrations: default to on-device/demo implementations. Engineer 3 can pass real ones. */
   voiceOS?: VoiceOSAdapter;
   appointmentService?: AppointmentService;
@@ -75,11 +87,12 @@ function PatientApp({
   onCheckIn,
   onRoleChange,
   reviewed,
-  voiceOS = onDeviceVoiceOS,
+  account,
+  voiceOS = connectedVoiceOS,
   appointmentService: injectedAppointmentService,
   documentService = demoDocumentService,
 }: PatientExperienceProps) {
-  const { t, language, setLanguage, locale, nameOf } = useI18n();
+  const { t, language, setLanguage, nameOf } = useI18n();
   // Signed in as a demo patient: appointments come from Supabase. Otherwise the local demo.
   const demoAccount = useDemoAccount();
   const patientAccount = demoAccount.account?.role === "patient" ? demoAccount.account : null;
@@ -110,6 +123,9 @@ function PatientApp({
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [appointmentsError, setAppointmentsError] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
+  // Language spoken with the assistant. null = same as the interface.
+  const [spokenChoice, setSpokenChoice] = useState<VoiceLanguage | null>(null);
+  const speaking: VoiceLanguage = spokenChoice ?? language;
   const [announcement, setAnnouncement] = useState("");
 
   // Ignore answers from a service that has since been replaced (sign-in or sign-out).
@@ -159,6 +175,7 @@ function PatientApp({
   const changeLanguage = (code: string) => {
     if (!isInterfaceLanguage(code)) return;
     setLanguage(code);
+    setSpokenChoice(null); // The assistant follows the new interface language again.
     setAnnouncement(translate(code)("lang.changed"));
   };
 
@@ -166,7 +183,9 @@ function PatientApp({
     () =>
       createVoiceExecutor({
         language,
+        speaking,
         setLanguage: changeLanguage,
+        setSpeaking: (code) => setSpokenChoice(code),
         navigate,
         openDocument,
         closeDocument: () => setDocumentRequest(null),
@@ -177,15 +196,63 @@ function PatientApp({
         close: () => setVoiceOpen(false),
       }),
     // The executor reads the latest app state; rebuild it when that state changes.
-    [language, view, documentRequest?.id, appointments, documentService],
+    [language, speaking, view, documentRequest?.id, appointments, documentService],
   );
-  const voiceContext = useMemo(() => ({ language }), [language]);
+  const voiceContext = useMemo(() => ({ language, speaking }), [language, speaking]);
   const assistant = useVoiceAssistant({
     adapter: voiceOS,
     context: voiceContext,
-    recognitionLocale: locale,
-    execute,
+    recognitionLocale: voiceLocale(speaking),
+    execute: (intent) => (handledByVoiceOS(intent) ? execute.describe(intent) : execute(intent)),
   });
+  // Opened by the VoiceOS app (voiceos-integration/website.ts): go where it asked, label it,
+  // then clean the address bar. VoiceOS reads aloud itself; browsers block sound in a new tab.
+  const [voiceOSRequest, setVoiceOSRequest] = useState<string | null>(null);
+  const [voiceOSDocument, setVoiceOSDocument] = useState<Omit<DocumentRequest, "nonce"> | null>(
+    null,
+  );
+  const [voiceOSLive, setVoiceOSLive] = useState(false);
+  const applyVoiceOS = (p: URLSearchParams) => {
+    const ui = p.get("ui");
+    if (ui && isInterfaceLanguage(ui)) changeLanguage(ui);
+    const speak = p.get("speak");
+    if (speak && isVoiceLanguage(speak)) setSpokenChoice(speak);
+    const langs = p.get("langs");
+    if (langs) setSpokenLanguages(langs.split(",").filter(Boolean));
+    const view = p.get("view");
+    const doc = p.get("doc");
+    if (view === "documents" && doc) {
+      const request = {
+        id: doc,
+        language: p.get("lang") || language,
+        section: p.get("section") || undefined,
+      };
+      openDocument(request);
+      setVoiceOSDocument(request);
+    } else if (view === "documents") navigate("documents");
+    else if (view === "appointments")
+      navigate("appointments", p.get("tab") === "find" ? "find" : "mine");
+    setVoiceOSRequest(p.get("q") ?? "");
+    if (view === "documents") setVoiceOpen(false); // let the patient follow the text
+  };
+  const applyVoiceOSRef = useRef(applyVoiceOS);
+  applyVoiceOSRef.current = applyVoiceOS;
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get("voiceos") === "1") {
+      applyVoiceOS(p);
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+    // Live link to the VoiceOS app: requests spoken to VoiceOS (or sent from this panel) move
+    // this tab instead of opening new ones.
+    return subscribeVoiceOS((params) => {
+      setVoiceOSLive(true);
+      applyVoiceOSRef.current(params);
+    });
+  }, []);
+
+  // Changing the spoken language re-translates the conversation so far.
+  useEffect(() => assistant.retranslate(speaking), [speaking]);
   const closeVoice = () => {
     assistant.reset();
     setVoiceOpen(false);
@@ -235,15 +302,26 @@ function PatientApp({
                 {t("nav.settings")}
               </span>
             </button>
-            <RoleSwitch
-              role="Patient"
-              onChange={onRoleChange}
-              labels={{
-                group: t("role.group"),
-                Doctor: t("role.doctor"),
-                Patient: t("role.patient"),
-              }}
-            />
+            {account ? (
+              <AccountMenu
+                name={account.name}
+                roleLabel={t("role.patient")}
+                signOutLabel={t("account.signOut")}
+                onSignOut={account.onSignOut}
+              />
+            ) : (
+              <>
+                <RoleSwitch
+                  role="Patient"
+                  onChange={onRoleChange}
+                  labels={{
+                    group: t("role.group"),
+                    Doctor: t("role.doctor"),
+                    Patient: t("role.patient"),
+                  }}
+                />
+              </>
+            )}
           </div>
         </div>
         <nav
@@ -277,8 +355,48 @@ function PatientApp({
         tabIndex={-1}
         className="max-w-5xl mx-auto px-4 py-5 md:p-6 pb-28 outline-none"
       >
+        {voiceOSRequest !== null && (
+          <div
+            role="status"
+            className="mb-4 flex items-start gap-3 rounded-2xl border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900"
+          >
+            <Icon name="voice" />
+            <p className="flex-1">
+              <span className="font-semibold">{t("voice.viaVoiceOS")}</span>
+              {voiceOSRequest && <> · “{voiceOSRequest}”</>}
+            </p>
+            {voiceOSLive && (
+              <button
+                type="button"
+                onClick={stopVoiceOS}
+                className="flex items-center gap-1 rounded-lg border border-teal-300 bg-white px-3 py-1.5 font-semibold text-teal-900 hover:bg-teal-100"
+              >
+                <Icon name="stop" />
+                {t("reader.stop")}
+              </button>
+            )}
+            {voiceOSDocument && !voiceOSLive && (
+              <button
+                type="button"
+                onClick={() => openDocument({ ...voiceOSDocument, autoplay: true })}
+                className="flex items-center gap-1 rounded-lg bg-teal-800 px-3 py-1.5 font-semibold text-white hover:bg-teal-700"
+              >
+                <Icon name="play" />
+                {t("voice.readHere")}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setVoiceOSRequest(null)}
+              aria-label={t("voice.close")}
+              className="rounded-lg px-2 hover:bg-teal-100"
+            >
+              <Icon name="close" />
+            </button>
+          </div>
+        )}
         <h1 className="text-2xl font-semibold tracking-tight mb-4">
-          {t("app.greeting", { name: "Margaret" })}
+          {t("app.greeting", { name: account?.name.split(" ")[0] || "Margaret" })}
           <span className="text-teal-700">.</span>
         </h1>
 
@@ -316,9 +434,7 @@ function PatientApp({
               demoAccount.available
                 ? {
                     name: demoAccount.account?.name ?? null,
-                    isClinician: demoAccount.account?.role === "clinician",
-                    signIn: demoAccount.signIn,
-                    signOut: demoAccount.signOut,
+                    onSignIn: () => demoAccount.openSignIn("patient"),
                   }
                 : undefined
             }
@@ -389,13 +505,25 @@ function PatientApp({
         onRetry={assistant.retry}
         onRepeat={assistant.repeatReply}
         onStopSpeaking={assistant.stopSpeaking}
-        examples={[
-          t("voice.example1"),
-          t("voice.example2"),
-          t("voice.example3"),
-          t("voice.example4"),
-        ]}
-        uiLanguage={language}
+        examples={(
+          ["voice.example1", "voice.example2", "voice.example3", "voice.example4"] as const
+        ).map((key) => translateVoice(speaking)(key))}
+        errorHelp={
+          assistant.state === "error" &&
+          assistant.error &&
+          assistant.error !== "permission-denied" &&
+          assistant.error !== "unsupported"
+            ? t(`voice.error.${assistant.error}`, {
+                language: voiceLanguageName(speaking),
+              })
+            : undefined
+        }
+        speakLanguage={speaking}
+        speakOptions={VOICE_LANGUAGES.map((code) => ({ code, label: voiceLanguageName(code) }))}
+        onSpeakLanguageChange={(code) => {
+          assistant.reset();
+          setSpokenChoice(code as VoiceLanguage);
+        }}
         labels={voiceAssistantLabels(t)}
       />
       <p role="status" aria-live="polite" className="sr-only">

@@ -457,7 +457,7 @@ function figmaLinkedPackageSourcemaps(): Plugin {
  * .env.local on each request and are never sent to the browser (no VITE_ prefix). Dev only.
  */
 function curalinkDevApi(): Plugin {
-  const SERVER_ENV = ['ELEVENLABS_API_KEY', 'ELEVENLABS_VOICE_ID']
+  const SERVER_ENV = ['ELEVENLABS_API_KEY', 'ELEVENLABS_VOICE_ID', 'OPENAI_API_KEY', 'OPENAI_MODEL']
   const shellEnv = Object.fromEntries(SERVER_ENV.map((name) => [name, process.env[name]]))
   const setEnv = (name: string, value: string | undefined) => {
     if (value === undefined) delete process.env[name]
@@ -467,7 +467,8 @@ function curalinkDevApi(): Plugin {
     name: 'curalink-dev-api',
     apply: 'serve',
     configureServer(server) {
-      server.middlewares.use('/api/tts', async (req, res, next) => {
+      for (const name of ['tts', 'intent'])
+      server.middlewares.use(`/api/${name}`, async (req, res, next) => {
         if (req.method !== 'POST') return next()
         try {
           // loadEnv lets process.env override the file, so restore the shell's values first;
@@ -480,9 +481,9 @@ function curalinkDevApi(): Plugin {
           const headers = new Headers()
           for (const [key, value] of Object.entries(req.headers))
             if (typeof value === 'string') headers.set(key, value)
-          const mod = await server.ssrLoadModule('/api/tts.ts')
+          const mod = await server.ssrLoadModule(`/api/${name}.ts`)
           const response: Response = await mod.POST(
-            new Request(`http://${req.headers.host}/api/tts`, { method: 'POST', headers, body: Buffer.concat(chunks) }),
+            new Request(`http://${req.headers.host}/api/${name}`, { method: 'POST', headers, body: Buffer.concat(chunks) }),
           )
           res.statusCode = response.status
           response.headers.forEach((value, key) => res.setHeader(key, value))

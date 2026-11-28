@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "dev.runs-on.curalink",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "name": "CuraLink",
   "summary": "Multilingual post-discharge check-ins, follow-up instructions read aloud, and appointment requests by voice (demo data).",
   "publisher": {
@@ -26,6 +26,35 @@
     ]
   },
   "tools": [
+    {
+      "name": "ask_curalink",
+      "title": "Ask CuraLink",
+      "description": "Use for any CuraLink patient request in any language: next steps, what the doctor said, discharge instructions, medicines, warning signs, appointments, finding a doctor, or changing language. Reads the answer aloud and opens it on the CuraLink website.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "request": {
+            "type": "string",
+            "description": "The patient's request in their own words and language, unchanged."
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "fr",
+              "es",
+              "pa",
+              "hi",
+              "ta"
+            ],
+            "description": "Language to answer in, if the patient set one. Omit to use the patient's saved language (Tamil)."
+          }
+        },
+        "required": [
+          "request"
+        ]
+      }
+    },
     {
       "name": "get_checkin",
       "title": "Start a check-in",
@@ -377,6 +406,28 @@
   ],
   "intents": [
     {
+      "name": "ask_curalink_next_steps",
+      "tool": "ask_curalink",
+      "description": "The patient asks what to do next or what their documents say.",
+      "utterances": {
+        "en": [
+          "What are my next steps",
+          "Show my next steps in Tamil"
+        ],
+        "fr": [
+          "Quelles sont mes prochaines étapes"
+        ],
+        "ta": [
+          "அடுத்து நான் என்ன செய்ய வேண்டும்"
+        ]
+      },
+      "response": {
+        "en": "Opening your next steps.",
+        "fr": "J’ouvre vos prochaines étapes.",
+        "ta": "உங்கள் அடுத்த படிகளைத் திறக்கிறேன்."
+      }
+    },
+    {
       "name": "show_alerts",
       "tool": "list_alerts",
       "description": "A practitioner wants to see which CuraLink patients need review. Not for starting or saving a check-in.",
@@ -448,7 +499,9 @@
     {
       "kind": "network",
       "domains": [
-        "api.elevenlabs.io"
+        "api.elevenlabs.io",
+        "curalink.runs-on.dev",
+        "localhost"
       ]
     }
   ],

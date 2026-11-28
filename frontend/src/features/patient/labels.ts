@@ -31,6 +31,7 @@ export const readerLabels = (t: TranslateFn, currentHeading: string): DocumentRe
 
 export const voiceAssistantLabels = (t: TranslateFn): VoiceAssistantLabels => ({
   title: t("voice.title"),
+  speakIn: t("voice.speakIn"),
   subtitle: t("voice.subtitle"),
   close: t("voice.close"),
   mode: t("voice.mode"),

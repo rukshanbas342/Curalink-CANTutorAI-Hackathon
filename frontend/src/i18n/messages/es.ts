@@ -179,6 +179,8 @@ export const es: Messages = {
   "book.day": "Elija un día",
   "book.times": "Horarios disponibles",
   "book.review": "Revisar detalles",
+  "account.menuFor": "Menú de la cuenta de {name}",
+  "account.patientRole": "Paciente",
   "account.title": "Cuenta de demostración de la clínica",
   "account.intro":
     "Inicie sesión con una cuenta de demostración de CuraLink para ver las solicitudes de la clínica, incluidas las hechas por voz.",

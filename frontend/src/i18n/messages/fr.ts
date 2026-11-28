@@ -182,6 +182,8 @@ export const fr: Messages = {
   "book.day": "Choisissez un jour",
   "book.times": "Heures disponibles",
   "book.review": "Vérifier les détails",
+  "account.menuFor": "Menu du compte de {name}",
+  "account.patientRole": "Patient",
   "account.title": "Compte de démonstration de la clinique",
   "account.intro":
     "Connectez-vous avec un compte de démonstration CuraLink pour voir les demandes de la clinique, y compris celles faites à la voix.",

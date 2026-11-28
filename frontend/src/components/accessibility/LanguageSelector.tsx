@@ -18,6 +18,7 @@ export function LanguageSelector({
   label,
   id = "interface-language",
   className = "",
+  compact = false,
 }: {
   value: string;
   options: LanguageOption[];
@@ -26,18 +27,23 @@ export function LanguageSelector({
   label: string;
   id?: string;
   className?: string;
+  /** Narrower control for the header. */
+  compact?: boolean;
 }) {
   return (
     <div className={`relative inline-flex items-center ${className}`}>
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
-      <Icon name="globe" className="pointer-events-none absolute left-3 text-teal-800 !w-4 !h-4" />
+      <Icon
+        name="globe"
+        className={`pointer-events-none absolute text-teal-800 !w-4 !h-4 ${compact ? "left-2 sm:left-2.5" : "left-3"}`}
+      />
       <select
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="min-h-11 max-w-[12rem] appearance-none truncate rounded-xl border border-slate-200 bg-white pl-9 pr-8 text-sm font-medium text-slate-800 hover:border-teal-600 cursor-pointer"
+        className={`min-h-11 appearance-none truncate rounded-xl border border-[var(--control-border,#73857f)] bg-white text-sm font-medium text-slate-800 hover:border-teal-700 cursor-pointer ${compact ? "w-[7.5rem] pl-7 pr-6 sm:w-[7.75rem] sm:pl-8 sm:pr-7" : "max-w-[12rem] pl-9 pr-8"}`}
       >
         {options.map((o) => (
           <option key={o.code} value={o.code} lang={o.code}>
@@ -49,7 +55,7 @@ export function LanguageSelector({
       </select>
       <Icon
         name="chevron"
-        className="pointer-events-none absolute right-2.5 text-slate-500 !w-4 !h-4"
+        className={`pointer-events-none absolute text-slate-600 !w-4 !h-4 ${compact ? "right-1.5 sm:right-2" : "right-2.5"}`}
       />
     </div>
   );

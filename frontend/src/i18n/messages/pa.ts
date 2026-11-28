@@ -170,6 +170,8 @@ export const pa: Messages = {
   "book.day": "ਦਿਨ ਚੁਣੋ",
   "book.times": "ਉਪਲਬਧ ਸਮੇਂ",
   "book.review": "ਵੇਰਵੇ ਜਾਂਚੋ",
+  "account.menuFor": "{name} ਲਈ ਖਾਤਾ ਮੀਨੂ",
+  "account.patientRole": "ਮਰੀਜ਼",
   "account.title": "ਕਲੀਨਿਕ ਡੈਮੋ ਖਾਤਾ",
   "account.intro":
     "ਕਲੀਨਿਕ ਦੀਆਂ ਬੇਨਤੀਆਂ ਦੇਖਣ ਲਈ CuraLink ਡੈਮੋ ਖਾਤੇ ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ, ਜਿਨ੍ਹਾਂ ਵਿੱਚ ਆਵਾਜ਼ ਰਾਹੀਂ ਕੀਤੀਆਂ ਬੇਨਤੀਆਂ ਵੀ ਸ਼ਾਮਲ ਹਨ।",

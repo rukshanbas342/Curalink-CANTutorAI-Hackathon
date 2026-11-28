@@ -170,6 +170,8 @@ export const hi: Messages = {
   "book.day": "दिन चुनें",
   "book.times": "उपलब्ध समय",
   "book.review": "विवरण जाँचें",
+  "account.menuFor": "{name} का खाता मेन्यू",
+  "account.patientRole": "मरीज़",
   "account.title": "क्लिनिक डेमो खाता",
   "account.intro":
     "क्लिनिक के अनुरोध देखने के लिए CuraLink डेमो खाते से साइन इन करें, जिनमें आवाज़ से किए गए अनुरोध भी शामिल हैं।",

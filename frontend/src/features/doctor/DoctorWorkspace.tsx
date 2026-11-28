@@ -1,11 +1,10 @@
 // Doctor view shell: sidebar, header and switching between views.
 // To add a page: create a component in this folder, add it to `nav`, and render it below.
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
-import { CuraLinkLogo } from "../../components/CuraLinkLogo";
+import { CuraLinkMark } from "../../components/CuraLinkMark";
 import { Icon, type IconName } from "../../components/Icon";
-import { AccountMenu } from "../../components/auth/AccountMenu";
-import { RoleSwitch } from "../../components/RoleSwitch";
 import { button } from "../../components/ui";
+import { UserMenu } from "../../components/auth/UserMenu";
 import { initialPatients } from "../../data/patients";
 import { callScript } from "../../data/scripts";
 import type { Patient, Role } from "../../types";
@@ -25,6 +24,14 @@ const nav: { label: string; icon: IconName }[] = [
   { label: "Medications", icon: "pill" },
   { label: "Impact & insights", icon: "chart" },
 ];
+
+const secondaryNav: { label: string; icon: IconName }[] = [
+  { label: "Implementation", icon: "settings" },
+];
+
+/** Header controls: 44px tall, borders at 3:1 or more against white (WCAG 1.4.11). */
+const control =
+  "min-h-11 rounded-xl border border-[var(--control-border,#73857f)] bg-white text-sm cursor-pointer hover:border-teal-700";
 
 export function DoctorWorkspace({
   patients,
@@ -62,6 +69,8 @@ export function DoctorWorkspace({
   const [callStep, setCallStep] = useState(-1);
   const [callPatient, setCallPatient] = useState(initialPatients[0].name);
   const [speech, setSpeech] = useState(false);
+  // Fictional demo clinician when nobody is signed in.
+  const doctorName = account?.name || "Dr. Sarah Chen";
   useEffect(() => {
     if (notice) {
       const id = setTimeout(() => setNotice(""), 4500);
@@ -82,116 +91,169 @@ export function DoctorWorkspace({
   return (
     <div className="min-h-screen bg-[#f0f7f5] font-sans text-[#233b35] overflow-x-hidden">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[228px] flex-col border-r border-[#e2e8e4] bg-[#fcfdfc] lg:flex">
-        <a
-          href="#"
+        {/* Same height and bottom border as the top header, so the logo lines up with it. */}
+        <button
+          type="button"
           onClick={() => go("Overview")}
           aria-label="CuraLink home"
-          className="h-24 flex items-center px-5 focus-visible:ring-2 focus-visible:ring-teal-600"
+          className="flex h-16 shrink-0 items-center border-b border-[#e2e8e4] px-5 cursor-pointer"
         >
-          <CuraLinkLogo />
-        </a>
-        <div className="px-4 pt-4">
-          <p className="px-3 mb-4 text-xs tracking-[.13em] text-slate-600">CARE WORKSPACE</p>
-          <nav className="space-y-2">
-            {nav.map((item) => (
+          <CuraLinkMark />
+        </button>
+        <div className="px-4 pt-5">
+          <p className="mb-3 px-3 text-xs font-semibold tracking-[.13em] text-slate-600">
+            CARE WORKSPACE
+          </p>
+          <nav aria-label="Doctor navigation" className="space-y-1">
+            {nav.map((item) => {
+              const current = view === item.label;
+              return (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => go(item.label)}
+                  aria-current={current ? "page" : undefined}
+                  className={`relative flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left text-sm cursor-pointer ${
+                    current
+                      ? "bg-[#e5f2ec] font-semibold text-[#08745d] before:absolute before:inset-y-2 before:-left-4 before:w-[3px] before:rounded-r before:bg-teal-700"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  }`}
+                >
+                  <Icon name={item.icon} />
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+        <div className="mt-auto border-t border-[#e2e8e4] px-4 py-3">
+          {secondaryNav.map((item) => {
+            const current = view === item.label;
+            return (
               <button
                 key={item.label}
+                type="button"
                 onClick={() => go(item.label)}
-                aria-current={view === item.label ? "page" : undefined}
-                className={`w-full min-h-12 flex items-center gap-3 rounded-lg px-3 text-sm text-left cursor-pointer focus-visible:ring-2 focus-visible:ring-teal-600 ${view === item.label ? "bg-[#e5f2ec] text-[#08745d] font-semibold" : "text-slate-600 hover:bg-slate-100"}`}
+                aria-current={current ? "page" : undefined}
+                className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm cursor-pointer ${current ? "bg-[#e5f2ec] font-semibold text-[#08745d]" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}
               >
                 <Icon name={item.icon} />
                 {item.label}
-                {item.label === "Follow-up calls" && (
-                  <span className="ml-auto w-2 h-2 bg-teal-600 rounded-full" />
-                )}
               </button>
-            ))}
-          </nav>
-        </div>
-        <div className="border-t border-[#e2e8e4] px-5 py-3">
-          {[
-            { label: "Implementation", icon: "settings" as IconName },
-            { label: "Help & resources", icon: "help" as IconName },
-          ].map((item) => (
-            <button
-              key={item.label}
-              onClick={() => go(item.label)}
-              className="flex items-center gap-3 min-h-11 text-sm text-slate-600"
-            >
-              <Icon name={item.icon} />
-              {item.label}
-            </button>
-          ))}
-        </div>
-        <div className="border-t border-[#e2e8e4] px-5 py-5 flex gap-3 items-center">
-          <span className="h-10 w-10 rounded-full bg-[#e3ebe5] flex items-center justify-center font-semibold text-sm">
-            SC
-          </span>
-          <div>
-            <p className="text-sm font-semibold">Dr. Sarah Chen</p>
-            <p className="text-xs text-slate-600">Care team · Demo</p>
-          </div>
-          <span className="ml-auto text-slate-600">⌄</span>
+            );
+          })}
         </div>
       </aside>
       <div className="lg:ml-[228px]">
-        <header className="min-h-16 border-b border-[#e2e8e4] bg-white px-5 md:px-6 flex flex-wrap items-center justify-between gap-3 py-2">
-          {account ? (
-            <AccountMenu name={account.name} roleLabel="Clinician" onSignOut={account.onSignOut} />
-          ) : (
-            <>
-              <RoleSwitch role="Doctor" onChange={onRoleChange} />
-            </>
-          )}
-          <div className="flex items-center gap-2 text-sm">
-            <span className="font-semibold">CuraLink</span>
-            <span className="hidden xl:inline text-slate-600">/ Maple Health</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <select
-              value={language}
-              onChange={(e) => setLanguage(e.target.value)}
-              aria-label="Automated call language"
-              className="min-h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm"
-            >
-              {Object.keys(callScript).map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </select>
+        <header className="border-b border-[#e2e8e4] bg-white">
+          <div className="flex flex-wrap items-center gap-x-3 px-4 md:px-6">
+            {/* Phones and tablets: the sidebar is hidden, so the logo lives here. */}
             <button
-              aria-pressed={speech}
-              onClick={() => setSpeech(!speech)}
-              className={`${button} border ${speech ? "border-teal-700 bg-teal-50 text-teal-900" : "border-slate-200 bg-white text-slate-700"}`}
+              type="button"
+              onClick={() => go("Overview")}
+              aria-label="CuraLink home"
+              className="@container flex h-16 min-w-0 grow basis-0 items-center rounded-lg cursor-pointer lg:hidden"
             >
-              <Icon name="voice" />
-              <span className="hidden md:inline">{speech ? "Speech on" : "Speech off"}</span>
+              <CuraLinkMark wordmarkClassName="hidden @min-[8.25rem]:inline" />
             </button>
-            <button
-              aria-label="View clinical alerts"
-              onClick={() => {
-                go("Overview");
-                setNotice(`${high} high-risk patient needs clinical review.`);
-              }}
-              className="relative min-h-11 w-11 flex justify-center items-center border-l border-slate-200"
+            <p className="hidden h-16 items-center gap-2 text-sm lg:flex">
+              <span className="font-semibold">Maple Health</span>
+              <span className="text-slate-600">· Care workspace</span>
+            </p>
+            <div className="ml-auto flex h-16 items-center gap-2">
+              <select
+                value={language}
+                onChange={(e) => setLanguage(e.target.value)}
+                aria-label="Automated call language"
+                className={`${control} hidden w-[7.5rem] px-3 sm:block`}
+              >
+                {Object.keys(callScript).map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+              </select>
+              <button
+                type="button"
+                aria-pressed={speech}
+                aria-label={speech ? "Speech on" : "Speech off"}
+                onClick={() => setSpeech(!speech)}
+                className={`${control} inline-flex items-center gap-2 px-3 ${speech ? "!border-teal-700 bg-teal-50 text-teal-900" : "text-slate-700"}`}
+              >
+                <Icon name="voice" />
+                <span aria-hidden="true" className="hidden md:inline">
+                  {speech ? "Speech on" : "Speech off"}
+                </span>
+              </button>
+              <button
+                type="button"
+                aria-label="View clinical alerts"
+                onClick={() => {
+                  go("Overview");
+                  setNotice(`${high} high-risk patient needs clinical review.`);
+                }}
+                className={`${control} relative flex w-11 items-center justify-center text-slate-700`}
+              >
+                <Icon name="bell" />
+                <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-orange-600" />
+              </button>
+              <UserMenu
+                name={doctorName}
+                subtitle="Clinician · Maple Health"
+                buttonLabel={`Account menu for ${doctorName}`}
+                items={[
+                  account
+                    ? {
+                        id: "sign-out",
+                        label: "Sign out",
+                        icon: "logout",
+                        onSelect: account.onSignOut,
+                      }
+                    : {
+                        // Demo without sign-in: the role switch now lives here.
+                        id: "patient-view",
+                        label: "Patient view",
+                        icon: "grid",
+                        onSelect: () => onRoleChange("Patient"),
+                      },
+                ]}
+              />
+            </div>
+            {/* Phones: the call language gets its own line, so the logo row never overflows. */}
+            <label className="order-last flex w-full items-center justify-between gap-3 pb-2 text-sm text-slate-700 sm:hidden">
+              Call language
+              <select
+                value={language}
+                onChange={(e) => setLanguage(e.target.value)}
+                className={`${control} w-[9rem] px-3`}
+              >
+                {Object.keys(callScript).map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+              </select>
+            </label>
+            {/* Phones and tablets: the sidebar's links as a scrollable tab row. */}
+            <nav
+              aria-label="Doctor navigation"
+              className="order-last -mx-3 w-[calc(100%+1.5rem)] overflow-x-auto lg:hidden"
             >
-              <Icon name="bell" />
-              <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-orange-600" />
-            </button>
-            <span className="h-9 w-9 rounded-full bg-[#eee2d3] flex items-center justify-center text-xs font-semibold">
-              SC
-            </span>
+              <ul className="flex min-w-max">
+                {[...nav, ...secondaryNav].map((item) => {
+                  const current = view === item.label;
+                  return (
+                    <li key={item.label}>
+                      <button
+                        type="button"
+                        aria-current={current ? "page" : undefined}
+                        onClick={() => go(item.label)}
+                        className={`flex min-h-12 items-center whitespace-nowrap border-b-[3px] px-3 pt-[3px] text-sm cursor-pointer ${current ? "border-teal-700 font-semibold text-teal-900" : "border-transparent font-medium text-slate-600 hover:border-slate-300 hover:text-slate-900"}`}
+                      >
+                        {item.label}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
           </div>
-          <select
-            aria-label="Navigation"
-            value={view}
-            onChange={(e) => go(e.target.value)}
-            className="lg:hidden w-full min-h-11 border border-slate-200 rounded-lg px-3"
-          >
-            {[...nav.map((n) => n.label), "Implementation", "Help & resources"].map((v) => (
-              <option key={v}>{v}</option>
-            ))}
-          </select>
         </header>
         <main className="mx-auto max-w-[1550px] p-5 md:p-6">
           <div
@@ -208,7 +270,7 @@ export function DoctorWorkspace({
                 <button
                   aria-expanded={showTrends}
                   onClick={() => setShowTrends(!showTrends)}
-                  className={`${button} border border-slate-200 bg-white`}
+                  className={`${button} border border-[var(--control-border,#73857f)] bg-white`}
                 >
                   <Icon name="chart" />
                   {showTrends ? "Hide trends" : "Show trends"}
@@ -293,7 +355,7 @@ export function DoctorWorkspace({
             />
           )}
           {view === "Impact & insights" && <ImpactView />}
-          {(view === "Implementation" || view === "Help & resources") && <ImplementationView />}
+          {view === "Implementation" && <ImplementationView />}
           <footer className="mt-7 flex flex-wrap justify-between gap-3 text-xs text-slate-600">
             <span className="flex items-center gap-1.5">
               <Icon name="shield" className="!h-3.5 !w-3.5" />

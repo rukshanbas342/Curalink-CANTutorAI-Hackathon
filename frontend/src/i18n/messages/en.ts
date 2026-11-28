@@ -186,6 +186,8 @@ export const en = {
   "book.day": "Select a day",
   "book.times": "Available times",
   "book.review": "Review details",
+  "account.menuFor": "Account menu for {name}",
+  "account.patientRole": "Patient",
   "account.title": "Clinic demo account",
   "account.intro":
     "Sign in with a CuraLink demo account to see the clinic's requests, including ones made by voice.",

@@ -1,0 +1,10 @@
+{
+  "description": "Helps Canadian healthcare teams manage patient recovery with multilingual voice check-ins, medication reminders, and early alerts to prevent readmissions and medication errors.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

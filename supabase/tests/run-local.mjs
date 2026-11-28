@@ -381,6 +381,61 @@ try {
       "insert into public.check_ins (patient_id, adherence, dizziness, chest_pain_or_breathing) values ($1, 'taken', 'no', 'no')",
       [margaret]), /row-level security/));
 
+  console.log("Doctor sign-up and account status");
+  const signUp = async (email, meta) =>
+    (await db.query("insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id", [email, meta])).rows[0].id;
+  const profileOf = async (id) =>
+    (await db.query("select role, account_status from public.profiles where id = $1", [id])).rows[0];
+  const newDoc = await signUp("new.doctor@demo.curalink.test", { full_name: "New Doctor", requested_portal: "doctor" });
+  await test("doctor sign-up creates a pending clinician", async () => {
+    const p = await profileOf(newDoc);
+    assert(p.role === "clinician" && p.account_status === "pending", JSON.stringify(p));
+  });
+  await test("patient sign-up (or any other portal value) creates an active patient", async () => {
+    const a = await profileOf(await signUp("new.patient@demo.curalink.test", { requested_portal: "patient" }));
+    const b = await profileOf(await signUp("sneaky@demo.curalink.test", { requested_portal: "admin", role: "clinician", account_status: "active" }));
+    assert(a.role === "patient" && a.account_status === "active", JSON.stringify(a));
+    assert(b.role === "patient" && b.account_status === "active", JSON.stringify(b));
+  });
+  await test("existing and seeded profiles are active", async () => {
+    const p = await profileOf(chen);
+    assert(p.role === "clinician" && p.account_status === "active", JSON.stringify(p));
+  });
+  await test("a pending doctor cannot approve themselves", () =>
+    expectError(as(db, newDoc, "update public.profiles set account_status = 'active' where id = $1", [newDoc]), /permission denied/));
+  await test("a pending doctor cannot change their role", () =>
+    expectError(as(db, newDoc, "update public.profiles set role = 'clinician' where id = $1", [newDoc]), /permission denied/));
+  await test("a pending doctor cannot add appointment slots", () =>
+    expectError(as(db, newDoc,
+      "insert into public.appointment_slots (clinician_id, starts_at) values ($1, now() + interval '9 days')", [newDoc]),
+      /row-level security|active account/));
+  await test("a pending doctor cannot be given care assignments", () =>
+    expectError(as(db, "service",
+      "insert into public.care_assignments (patient_id, clinician_id) values ($1, $2)", [margaret, newDoc]),
+      /active account/));
+  await test("a pending doctor can read only their own profile", async () => {
+    const r = await as(db, newDoc, "select id from public.profiles");
+    assert(r.rows.length === 1 && r.rows[0].id === newDoc, `saw ${r.rows.length} profiles`);
+  });
+  await test("a suspended clinician loses access to assigned patients", async () => {
+    await db.query("update public.profiles set account_status = 'suspended' where id = $1", [chen]);
+    try {
+      const docs = await as(db, chen, "select id from public.documents where patient_id = $1", [margaret]);
+      assert(docs.rows.length === 0, "suspended clinician still sees patient documents");
+    } finally {
+      await db.query("update public.profiles set account_status = 'active' where id = $1", [chen]);
+    }
+    const again = await as(db, chen, "select id from public.documents where patient_id = $1", [margaret]);
+    assert(again.rows.length > 0, "reactivated clinician lost access");
+  });
+  await test("an approved doctor gains clinician powers", async () => {
+    await as(db, "service", "update public.profiles set account_status = 'active' where id = $1", [newDoc]);
+    const r = await as(db, newDoc,
+      "insert into public.appointment_slots (clinician_id, starts_at) values ($1, now() + interval '9 days') returning id", [newDoc]);
+    assert(r.rows.length === 1, "approved doctor could not add a slot");
+    await db.query("delete from public.appointment_slots where clinician_id = $1", [newDoc]);
+  });
+
   console.log("Demo reset");
   await test("re-running seed_demo restores the demo but keeps Dr. Chen's own slots", async () => {
     const own = (await as(db, chen,

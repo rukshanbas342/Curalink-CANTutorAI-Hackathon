@@ -189,14 +189,9 @@ export const en = {
   "account.title": "Clinic demo account",
   "account.intro":
     "Sign in with a CuraLink demo account to see the clinic's requests, including ones made by voice.",
-  "account.email": "Email",
-  "account.password": "Password",
   "account.signIn": "Sign in",
-  "account.signingIn": "Signing in…",
   "account.signOut": "Sign out",
   "account.signedIn": "Signed in as {name}. Appointments below come from the clinic system.",
-  "account.error": "Sign-in failed. Check the email and password and try again.",
-  "account.notPatient": "This is a clinician account. Use the Doctor view to review requests.",
   "appt.liveNotice":
     "Connected to the CuraLink demo clinic. Dr. Sarah Chen reviews each request before it is confirmed.",
   "appt.refresh": "Refresh",

@@ -35,12 +35,12 @@ import type { AppointmentTab } from "./navigation";
 
 export type DoctorFiltersState = { text: string; specialties: string[] };
 
-/** Demo account controls; omitted when Supabase is not configured. */
+/** Clinic account panel; omitted when Supabase is not configured. */
 export type AppointmentsAccount = {
+  /** Signed-in patient's name, or null when signed out. */
   name: string | null;
-  isClinician: boolean;
-  signIn: (email: string, password: string) => Promise<void>;
-  signOut: () => void;
+  /** Open the portal sign-in page (Patient portal). */
+  onSignIn: () => void;
 };
 
 export function AppointmentsPage({
@@ -160,25 +160,14 @@ export function AppointmentsPage({
           {account && (
             <DemoSignIn
               accountName={account.name}
-              emailPlaceholder="margaret@demo.curalink.test"
-              onSignIn={account.signIn}
-              onSignOut={account.signOut}
+              onSignIn={account.onSignIn}
               labels={{
                 title: t("account.title"),
                 intro: t("account.intro"),
-                email: t("account.email"),
-                password: t("account.password"),
                 signIn: t("account.signIn"),
-                signingIn: t("account.signingIn"),
-                signOut: t("account.signOut"),
                 signedIn: t("account.signedIn", { name: account.name ?? "" }),
-                error: t("account.error"),
               }}
-            >
-              {account.isClinician && (
-                <p className="mt-3 text-sm text-amber-800">{t("account.notPatient")}</p>
-              )}
-            </DemoSignIn>
+            />
           )}
           <div className="flex flex-wrap justify-between gap-3 items-center">
             <h2 className="text-xl font-semibold">{t("appt.title")}</h2>

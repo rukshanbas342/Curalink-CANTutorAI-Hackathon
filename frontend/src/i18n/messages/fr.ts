@@ -185,17 +185,10 @@ export const fr: Messages = {
   "account.title": "Compte de démonstration de la clinique",
   "account.intro":
     "Connectez-vous avec un compte de démonstration CuraLink pour voir les demandes de la clinique, y compris celles faites à la voix.",
-  "account.email": "Courriel",
-  "account.password": "Mot de passe",
   "account.signIn": "Se connecter",
-  "account.signingIn": "Connexion…",
   "account.signOut": "Se déconnecter",
   "account.signedIn":
     "Connecté en tant que {name}. Les rendez-vous ci-dessous viennent du système de la clinique.",
-  "account.error":
-    "Échec de la connexion. Vérifiez le courriel et le mot de passe, puis réessayez.",
-  "account.notPatient":
-    "Ceci est un compte de clinicien. Utilisez la Vue médecin pour examiner les demandes.",
   "appt.liveNotice":
     "Connecté à la clinique de démonstration CuraLink. La Dre Sarah Chen examine chaque demande avant de la confirmer.",
   "appt.refresh": "Actualiser",

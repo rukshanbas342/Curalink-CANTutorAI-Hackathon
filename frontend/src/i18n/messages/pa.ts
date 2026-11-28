@@ -304,6 +304,11 @@ export const pa: Messages = {
   "voice.replyNoDoctors":
     "ਡਾਇਰੈਕਟਰੀ ਵਿੱਚ ਅਜੇ ਕੋਈ ਡਾਕਟਰ {languages} ਨਹੀਂ ਬੋਲਦਾ। ਮੈਂ ਫਿਲਟਰ ਰੱਖਿਆ ਹੈ ਤਾਂ ਜੋ ਤੁਸੀਂ ਇਸਨੂੰ ਬਦਲ ਸਕੋ।",
   "voice.replySwitched": "ਹੋ ਗਿਆ। CuraLink ਹੁਣ ਪੰਜਾਬੀ ਵਿੱਚ ਹੈ।",
+  "voice.replyBookDoctor":
+    "ਇਹ {doctor} ਦੇ ਉਪਲਬਧ ਸਮੇਂ ਹਨ। ਇੱਕ ਚੁਣੋ, ਵੇਰਵੇ ਵੇਖੋ, ਫਿਰ ਪੁਸ਼ਟੀ ਕਰੋ। ਪੁਸ਼ਟੀ ਤੋਂ ਬਿਨਾਂ ਕੁਝ ਵੀ ਬੁੱਕ ਨਹੀਂ ਹੁੰਦਾ।",
+  "voice.replyAnswer": "ਤੁਹਾਡੇ {document} ਵਿੱਚੋਂ: “{section}”।",
+  "voice.replyNotCovered":
+    "ਤੁਹਾਡੇ ਦਸਤਾਵੇਜ਼ ਇਸ ਦਾ ਜਵਾਬ ਨਹੀਂ ਦਿੰਦੇ, ਇਸ ਲਈ ਮੈਂ ਅੰਦਾਜ਼ਾ ਨਹੀਂ ਲਗਾਵਾਂਗਾ। ਆਪਣੇ ਫਾਰਮਾਸਿਸਟ ਜਾਂ ਦੇਖਭਾਲ ਟੀਮ ਨੂੰ ਪੁੱਛੋ। ਜੇ ਜ਼ਰੂਰੀ ਹੈ ਤਾਂ 911 ਤੇ ਕਾਲ ਕਰੋ।",
   "voice.replyReading": "ਤੁਹਾਡਾ {document} {language} ਵਿੱਚ ਪੜ੍ਹ ਰਿਹਾ ਹਾਂ।",
   "voice.replyAllDoctors": "ਡਾਇਰੈਕਟਰੀ ਵਿੱਚ {count} ਡਾਕਟਰ ਹਨ। ਤੁਸੀਂ ਭਾਸ਼ਾ ਅਨੁਸਾਰ ਛਾਂਟ ਸਕਦੇ ਹੋ।",
   "voice.replySpeaking": "ਠੀਕ ਹੈ, ਮੈਂ ਹੁਣ {language} ਵਿੱਚ ਸੁਣਾਂਗਾ ਅਤੇ ਜਵਾਬ ਦਿਆਂਗਾ। ਮੀਨੂ ਨਹੀਂ ਬਦਲਣਗੇ।",

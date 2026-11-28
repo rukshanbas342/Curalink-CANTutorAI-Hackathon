@@ -20,7 +20,10 @@ export async function voiceOSConnected(): Promise<boolean> {
 }
 
 /** Hand a request to the VoiceOS app. Null when it isn't reachable. */
-export async function askVoiceOS(text: string, language: string): Promise<VoiceIntent | null> {
+export async function askVoiceOS(
+  text: string,
+  language?: string,
+): Promise<{ intent: VoiceIntent; spoken?: string } | null> {
   try {
     const res = await fetch(`${BRIDGE}/ask`, {
       method: "POST",
@@ -29,7 +32,8 @@ export async function askVoiceOS(text: string, language: string): Promise<VoiceI
       signal: AbortSignal.timeout(15_000),
     });
     if (!res.ok) return null;
-    return ((await res.json()) as { detail?: VoiceIntent }).detail ?? null;
+    const data = (await res.json()) as { detail?: VoiceIntent; spoken?: string };
+    return data.detail ? { intent: data.detail, spoken: data.spoken } : null;
   } catch {
     known = false;
     return null;

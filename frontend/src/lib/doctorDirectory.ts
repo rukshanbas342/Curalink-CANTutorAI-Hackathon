@@ -88,3 +88,21 @@ export function searchDoctors(
     return tokens.every((token) => haystack.includes(token));
   });
 }
+
+/** The directory doctor a patient named ("Sarah Chen", "Dr. Chen", "doctor lee"), if exactly one matches. */
+export function findDoctorByName(spoken: string | undefined): DirectoryDoctor | undefined {
+  if (!spoken) return undefined;
+  const words = spoken
+    .toLowerCase()
+    .replace(/\b(dr|doctor|docteur|doctora)\b\.?/g, " ")
+    .split(/[^\p{L}]+/u)
+    .filter((w) => w.length > 1);
+  const matches = directory.filter((d) => {
+    const parts = d.name
+      .toLowerCase()
+      .replace(/^dr\.?\s+/, "")
+      .split(/\s+/);
+    return words.length > 0 && words.every((w) => parts.some((p) => p.startsWith(w)));
+  });
+  return matches.length === 1 ? matches[0] : undefined;
+}

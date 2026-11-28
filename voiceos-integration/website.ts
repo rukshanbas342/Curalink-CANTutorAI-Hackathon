@@ -32,7 +32,10 @@ export async function siteUrl(): Promise<string> {
   }
 }
 
-async function understand(site: string, request: string): Promise<{ intent: VoiceIntent; by: 'openai' | 'keywords' }> {
+async function understand(
+  site: string,
+  request: string,
+): Promise<{ intent: VoiceIntent; by: 'openai' | 'keywords'; spoken?: string }> {
   const local = parseIntent(request)
   if (local.type === 'emergency') return { intent: local, by: 'keywords' } // safety first, no network
   try {
@@ -43,8 +46,8 @@ async function understand(site: string, request: string): Promise<{ intent: Voic
       signal: AbortSignal.timeout(8000),
     })
     if (res.ok) {
-      const { intent } = (await res.json()) as { intent: VoiceIntent }
-      if (intent.type !== 'unknown') return { intent, by: 'openai' }
+      const { intent, spoken } = (await res.json()) as { intent: VoiceIntent; spoken?: string }
+      if (intent.type !== 'unknown') return { intent, by: 'openai', spoken }
     }
   } catch {
     /* Fall back to the keyword rules below. */
@@ -71,6 +74,8 @@ export type AskResult = {
   intent: string
   /** The full intent, so the website can describe it in its own words. */
   detail: VoiceIntent
+  /** Language the request was spoken in, if known. */
+  spoken?: string
   understood_by: 'openai' | 'keywords'
   opened?: string | null
   text_to_show?: string
@@ -83,9 +88,11 @@ export type AskResult = {
 
 export async function askCuraLink(request: string, language?: SiteLanguage, from: 'voiceos' | 'website' = 'voiceos'): Promise<AskResult> {
   const site = await siteUrl()
-  const { intent, by } = await understand(site, request)
-  const lang: SiteLanguage = language ?? (patient.preferredLanguage as SiteLanguage)
-  const base = { intent: intent.type, detail: intent, understood_by: by }
+  const { intent, by, spoken } = await understand(site, request)
+  // An explicit choice wins; otherwise answer in the language spoken; otherwise the saved one.
+  const lang: SiteLanguage =
+    language ?? (isSiteLanguage(spoken) ? spoken : (patient.preferredLanguage as SiteLanguage))
+  const base = { intent: intent.type, detail: intent, understood_by: by, spoken }
   const open = (params: Record<string, string | undefined>) => openSite(site, { q: request, from, ...params })
 
   switch (intent.type) {
@@ -128,6 +135,15 @@ export async function askCuraLink(request: string, language?: SiteLanguage, from
           : 'CuraLink could not play audio. Tell the patient it is shown on the website. Never translate, summarise or add medical advice.',
       }
     }
+    case 'not_covered': {
+      const text = "Your documents don't answer that, so CuraLink won't guess. Please ask your pharmacist or care team. If it's urgent, call 911."
+      return {
+        ...base,
+        title: 'Not in your documents',
+        tell_patient: text,
+        agent_rules: 'Tell the patient exactly this, in their language: ' + text + ' Do not answer the question yourself.',
+      }
+    }
     case 'find_doctor': {
       const opened = open({ view: 'appointments', tab: 'find', langs: intent.languages.join(',') || undefined })
       return { ...base, title: 'Find a doctor', opened, agent_rules: 'Tell the patient the doctor list is open on the website.' }
@@ -136,7 +152,7 @@ export async function askCuraLink(request: string, language?: SiteLanguage, from
       return {
         ...base,
         title: 'Book a follow-up',
-        opened: open({ view: 'appointments', tab: 'mine' }),
+        opened: open({ view: 'appointments', tab: intent.doctor ? 'find' : 'mine', doctor: intent.doctor }),
         agent_rules: 'Call list_appointment_slots to offer times, then request_appointment once the patient picks one.',
       }
     case 'next_appointment':

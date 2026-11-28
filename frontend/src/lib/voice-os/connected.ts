@@ -9,6 +9,24 @@ import type { VoiceIntent, VoiceOSAdapter } from "./types";
 
 let unavailable = false;
 const viaVoiceOS = new WeakSet<VoiceIntent>();
+const spokenIn = new WeakMap<VoiceIntent, string>();
+
+/** Language the request was spoken in, when it could be told. */
+export const spokenLanguageOf = (intent: VoiceIntent) => spokenIn.get(intent);
+
+/** Rough guess from the writing system, for when OpenAI isn't available. */
+export function guessLanguage(text: string): string | undefined {
+  if (/\p{Script=Tamil}/u.test(text)) return "ta";
+  if (/\p{Script=Gurmukhi}/u.test(text)) return "pa";
+  if (/\p{Script=Devanagari}/u.test(text)) return "hi";
+  if (/\p{Script=Han}/u.test(text)) return /[嘅咗喺哋唔冇]/.test(text) ? "yue" : "zh";
+  if (/\p{Script=Arabic}/u.test(text)) return "ar";
+  return undefined;
+}
+const remember = (intent: VoiceIntent, spoken?: string) => {
+  if (spoken) spokenIn.set(intent, spoken);
+  return intent;
+};
 
 /** True when the VoiceOS app already carried this request out (spoke it and moved the page). */
 export const handledByVoiceOS = (intent: VoiceIntent) => viaVoiceOS.has(intent);
@@ -16,13 +34,13 @@ export const handledByVoiceOS = (intent: VoiceIntent) => viaVoiceOS.has(intent);
 export const connectedVoiceOS: VoiceOSAdapter = {
   mode: "connected",
   async interpret(utterance, context) {
-    const local = parseIntent(utterance);
+    const local = remember(parseIntent(utterance), guessLanguage(utterance));
     if (local.type === "emergency") return local;
     if (await voiceOSConnected()) {
-      const intent = await askVoiceOS(utterance, context.speaking ?? context.language);
-      if (intent) {
-        viaVoiceOS.add(intent);
-        return intent;
+      const answer = await askVoiceOS(utterance, context.speakingChosen);
+      if (answer) {
+        viaVoiceOS.add(answer.intent);
+        return remember(answer.intent, answer.spoken ?? guessLanguage(utterance));
       }
     }
     if (unavailable) return local;
@@ -35,8 +53,10 @@ export const connectedVoiceOS: VoiceOSAdapter = {
       });
       if (res.status === 404 || res.status === 503) unavailable = true;
       if (!res.ok) return local;
-      const { intent } = (await res.json()) as { intent: VoiceIntent };
-      return intent.type === "unknown" ? local : intent;
+      const { intent, spoken } = (await res.json()) as { intent: VoiceIntent; spoken?: string };
+      return intent.type === "unknown"
+        ? local
+        : remember(intent, spoken ?? guessLanguage(utterance));
     } catch {
       return local;
     }

@@ -12,18 +12,38 @@ import {
 } from "./languages";
 import type { MessageKey } from "./messages";
 
-export type VoiceLanguage = InterfaceLanguage | "ta";
+/** Any ISO 639 code. en, fr, es, pa, hi and ta have prepared reply strings; others are translated. */
+export type VoiceLanguage = string;
 
-export const VOICE_LANGUAGES: VoiceLanguage[] = [...INTERFACE_LANGUAGE_CODES, "ta"];
+/** Shown in the "Speak in" menu. Patients can also just speak any other language. */
+export const VOICE_LANGUAGES: VoiceLanguage[] = [...INTERFACE_LANGUAGE_CODES, "ta", "zh", "yue"];
 
-export const isVoiceLanguage = (code: string): code is VoiceLanguage =>
-  (VOICE_LANGUAGES as string[]).includes(code);
+/** Languages with prepared (reviewed or draft) reply strings. */
+export const hasPreparedReplies = (code: string) => isInterfaceLanguage(code) || code === "ta";
 
+export const isVoiceLanguage = (code: string): code is VoiceLanguage => /^[a-z]{2,3}$/.test(code);
+
+const LOCALES: Record<string, string> = {
+  yue: "zh-HK",
+  zh: "zh-CN",
+  ko: "ko-KR",
+  ja: "ja-JP",
+  vi: "vi-VN",
+};
 export const voiceLocale = (code: VoiceLanguage) =>
-  findSpokenLanguage(code)?.speechLocale ?? "en-CA";
+  findSpokenLanguage(code)?.speechLocale ?? LOCALES[code] ?? code;
 
-export const voiceLanguageName = (code: VoiceLanguage) =>
-  findSpokenLanguage(code)?.nativeName ?? code;
+/** The language's name in its own language, e.g. 粵語, தமிழ். */
+export function voiceLanguageName(code: VoiceLanguage): string {
+  if (code === "yue") return "粵語";
+  const known = findSpokenLanguage(code)?.nativeName;
+  if (known) return known;
+  try {
+    return new Intl.DisplayNames([code], { type: "language" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
 
 /** Only what the assistant says or offers. Menus are not translated into Tamil. */
 const ta: Partial<Record<MessageKey, string>> = {
@@ -35,6 +55,11 @@ const ta: Partial<Record<MessageKey, string>> = {
   "status.cancelled": "ரத்துசெய்யப்பட்டது",
   "status.unavailable": "அந்த நேரம் இப்போது கிடைக்கவில்லை",
   "voice.replySpeaking": "சரி, இனி {language} மொழியில் கேட்டுப் பதில் சொல்கிறேன். மெனுக்கள் மாறாது.",
+  "voice.replyAnswer": "உங்கள் {document} ஆவணத்திலிருந்து: “{section}”.",
+  "voice.replyNotCovered":
+    "உங்கள் ஆவணங்களில் இதற்குப் பதில் இல்லை, அதனால் நான் ஊகிக்க மாட்டேன். உங்கள் மருந்தாளுநர் அல்லது சிகிச்சைக் குழுவிடம் கேளுங்கள். அவசரம் என்றால் 911 ஐ அழையுங்கள்.",
+  "voice.replyBookDoctor":
+    "இதோ {doctor} அவர்களின் கிடைக்கும் நேரங்கள். ஒன்றைத் தேர்ந்தெடுத்து, விவரங்களைச் சரிபார்த்து, உறுதிசெய்யுங்கள். நீங்கள் உறுதிசெய்யும் வரை எதுவும் பதிவு செய்யப்படாது.",
   "voice.replyReading": "உங்கள் {document} ஆவணத்தை {language} மொழியில் படிக்கிறேன்.",
   "voice.replyAllDoctors": "பட்டியலில் {count} டாக்டர்கள் உள்ளனர். மொழி வாரியாக வடிகட்டலாம்.",
   "voice.example1": "எனது டிஸ்சார்ஜ் வழிமுறைகளைப் படி",
@@ -66,7 +91,8 @@ const ta: Partial<Record<MessageKey, string>> = {
 /** translate() for anything the assistant says, including languages the menus don't have. */
 export function translateVoice(language: VoiceLanguage): TranslateFn {
   if (isInterfaceLanguage(language)) return translate(language);
-  const fallback = translate("en");
+  const fallback = translate("en"); // other languages are translated afterwards (translateReply)
+  if (language !== "ta") return fallback;
   return (key, values) => {
     const own = ta[key];
     return own ? format(own, values) : fallback(key, values);

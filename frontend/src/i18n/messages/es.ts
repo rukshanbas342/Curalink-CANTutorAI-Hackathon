@@ -323,6 +323,11 @@ export const es: Messages = {
   "voice.replyNoDoctors":
     "Ningún médico del directorio habla {languages} todavía. Mantuve el filtro para que pueda cambiarlo.",
   "voice.replySwitched": "Listo. CuraLink ahora está en español.",
+  "voice.replyBookDoctor":
+    "Estos son los horarios disponibles de {doctor}. Elija uno, revise los detalles y confirme. No se reserva nada hasta que confirme.",
+  "voice.replyAnswer": "De su {document}: «{section}».",
+  "voice.replyNotCovered":
+    "Sus documentos no responden a eso, así que no voy a adivinar. Pregunte a su farmacéutico o a su equipo de atención. Si es urgente, llame al 911.",
   "voice.replyReading": "Leyendo su {document} en {language}.",
   "voice.replyAllDoctors":
     "Estos son los {count} médicos del directorio. Puede filtrarlos por idioma.",

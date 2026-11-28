@@ -467,9 +467,9 @@ function curalinkDevApi(): Plugin {
     name: 'curalink-dev-api',
     apply: 'serve',
     configureServer(server) {
-      for (const name of ['tts', 'intent'])
+      for (const name of ['tts', 'intent', 'transcribe', 'translate'])
       server.middlewares.use(`/api/${name}`, async (req, res, next) => {
-        if (req.method !== 'POST') return next()
+        if (req.method !== 'POST' && req.method !== 'GET') return next()
         try {
           // loadEnv lets process.env override the file, so restore the shell's values first;
           // otherwise a value from an earlier request would hide later edits to .env.local.
@@ -482,8 +482,14 @@ function curalinkDevApi(): Plugin {
           for (const [key, value] of Object.entries(req.headers))
             if (typeof value === 'string') headers.set(key, value)
           const mod = await server.ssrLoadModule(`/api/${name}.ts`)
-          const response: Response = await mod.POST(
-            new Request(`http://${req.headers.host}/api/${name}`, { method: 'POST', headers, body: Buffer.concat(chunks) }),
+          const handler = mod[req.method as 'GET' | 'POST']
+          if (!handler) return next()
+          const response: Response = await handler(
+            new Request(`http://${req.headers.host}/api/${name}`, {
+              method: req.method,
+              headers,
+              body: req.method === 'POST' ? Buffer.concat(chunks) : undefined,
+            }),
           )
           res.statusCode = response.status
           response.headers.forEach((value, key) => res.setHeader(key, value))

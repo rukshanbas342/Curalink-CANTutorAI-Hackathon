@@ -105,7 +105,7 @@ export function createVoiceExecutor(api: PatientVoiceApi) {
         if (!isVoiceLanguage(intent.language)) return reply(t()("voice.replyUnknown"));
         fx.setSpeaking(intent.language);
         if (!quiet) lang = intent.language; // re-translations keep the language asked for
-        return reply(t()("voice.replySpeaking", { language: voiceLanguageName(lang) }));
+        return reply(t()("voice.replySpeaking", { language: voiceLanguageName(intent.language) }));
 
       case "open_documents": {
         fx.navigate("documents");

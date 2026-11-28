@@ -1,0 +1,328 @@
+// On-device intent parser: keyword rules in English, French, Spanish, Punjabi and Hindi.
+// It's the offline stand-in for the real Voice OS. Replace it by implementing VoiceOSAdapter.
+// Self-contained (type-only imports) so it can be smoke-tested with `node src/lib/voice-os/intents.test.ts`.
+import type { InterfaceLanguage } from "../../i18n/languages";
+import type { VoiceIntent, VoiceOSAdapter } from "./types";
+
+/** Lowercase and strip Latin accents only; Indic vowel signs are kept. */
+const normalize = (value: string) =>
+  value
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[’'"“”«»¿?¡!.,]/g, " ");
+
+/** Language names a patient might say, in every supported interface language. */
+const LANGUAGE_WORDS: Record<string, string[]> = {
+  en: ["english", "anglais", "ingles", "ਅੰਗਰੇਜ਼ੀ", "ਅੰਗਰੇਜੀ", "अंग्रेज़ी", "अंग्रेजी"],
+  fr: ["french", "francais", "frances", "ਫ੍ਰੈਂਚ", "ਫਰੈਂਚ", "ਫ਼ਰਾਂਸੀਸੀ", "फ़्रेंच", "फ्रेंच", "फ्रांसीसी"],
+  es: ["spanish", "espagnol", "espanol", "castellano", "ਸਪੈਨਿਸ਼", "स्पेनिश", "स्पैनिश"],
+  pa: ["punjabi", "panjabi", "pendjabi", "panyabi", "punyabi", "ਪੰਜਾਬੀ", "पंजाबी"],
+  hi: ["hindi", "ਹਿੰਦੀ", "हिंदी", "हिन्दी"],
+  zh: ["mandarin", "chinese", "chinois", "chino", "ਮੈਂਡਰਿਨ", "ਚੀਨੀ", "मंदारिन", "चीनी"],
+  ar: ["arabic", "arabe", "ਅਰਬੀ", "अरबी"],
+  ta: ["tamil", "tamoul", "ਤਮਿਲ", "तमिल"],
+  ur: ["urdu", "ourdou", "ਉਰਦੂ", "उर्दू"],
+};
+
+const INTERFACE_CODES: InterfaceLanguage[] = ["en", "fr", "es", "pa", "hi"];
+
+const has = (text: string, words: string[]) =>
+  words.some((w) => text.includes(normalize(w).trim()));
+
+/** Whole-word match, so "medical" doesn't count as "medica" (doctor) and ਡਾਕਟਰੀ isn't ਡਾਕਟਰ. */
+const hasWord = (text: string, words: string[]) =>
+  words.some((w) =>
+    new RegExp(`(?<![\\p{L}\\p{M}])${normalize(w).trim()}(?![\\p{L}\\p{M}])`, "u").test(text),
+  );
+
+/** Every language named in the utterance, in the order spoken. */
+export function languagesMentioned(text: string): string[] {
+  const t = normalize(text);
+  return Object.entries(LANGUAGE_WORDS)
+    .map(([code, words]) => ({
+      code,
+      at: Math.min(...words.map((w) => t.indexOf(normalize(w).trim())).filter((i) => i >= 0)),
+    }))
+    .filter((m) => Number.isFinite(m.at))
+    .sort((a, b) => a.at - b.at)
+    .map((m) => m.code);
+}
+
+const WORDS = {
+  emergency: [
+    "chest pain",
+    "can't breathe",
+    "cant breathe",
+    "cannot breathe",
+    "can not breathe",
+    "fainted",
+    "fainting",
+    "passing out",
+    "douleur thoracique",
+    "douleur a la poitrine",
+    "je ne peux pas respirer",
+    "dolor de pecho",
+    "dolor en el pecho",
+    "no puedo respirar",
+    "ਛਾਤੀ ਵਿੱਚ ਦਰਦ",
+    "ਛਾਤੀ ਦਰਦ",
+    "ਸਾਹ ਨਹੀਂ ਆ ਰਿਹਾ",
+    "सीने में दर्द",
+    "छाती में दर्द",
+    "साँस नहीं आ रही",
+    "सांस नहीं आ रही",
+  ],
+  switchLanguage: [
+    "switch to",
+    "switch language",
+    "change language",
+    "change the language",
+    "set language",
+    "speak to me in",
+    "passe en",
+    "passer en",
+    "mets en",
+    "changer de langue",
+    "change la langue",
+    "parle-moi en",
+    "parle moi en",
+    "cambia a",
+    "cambiar a",
+    "cambia el idioma",
+    "cambiar el idioma",
+    "hablame en",
+    "ਵਿੱਚ ਬਦਲੋ",
+    "ਭਾਸ਼ਾ ਬਦਲੋ",
+    "ਵਿੱਚ ਗੱਲ ਕਰੋ",
+    "में बदलो",
+    "में बदलें",
+    "भाषा बदलो",
+    "भाषा बदलें",
+    "में बात करो",
+  ],
+  // Matched as whole words (see hasWord).
+  doctor: [
+    "doctor",
+    "doctors",
+    "physician",
+    "medecin",
+    "medecins",
+    "docteur",
+    "medico",
+    "medicos",
+    "medica",
+    "doctora",
+    "ਡਾਕਟਰ",
+    "ਡਾਕਟਰਾਂ",
+    "डॉक्टर",
+    "डॉक्टरों",
+    "डाक्टर",
+  ],
+  current: [
+    "this document",
+    "this one",
+    "ce document",
+    "este documento",
+    "ਇਹ ਦਸਤਾਵੇਜ਼",
+    "यह दस्तावेज़",
+    "यह दस्तावेज",
+  ],
+  speaks: ["speak", "speaks", "who knows", "parle", "parlant", "habla", "hablan", "ਬੋਲ", "बोल"],
+  appointment: [
+    "appointment",
+    "rendez-vous",
+    "rendez vous",
+    "rdv",
+    "cita",
+    "consulta",
+    "ਮੁਲਾਕਾਤ",
+    "ਅਪੌਇੰਟਮੈਂਟ",
+    "अपॉइंटमेंट",
+    "मुलाकात",
+  ],
+  next: [
+    "next",
+    "when",
+    "upcoming",
+    "prochain",
+    "quand",
+    "proxima",
+    "proximo",
+    "cuando",
+    "ਅਗਲੀ",
+    "ਕਦੋਂ",
+    "अगला",
+    "अगली",
+    "कब",
+  ],
+  book: [
+    "book",
+    "follow-up",
+    "follow up",
+    "followup",
+    "schedule",
+    "make an",
+    "need an",
+    "request",
+    "reserver",
+    "suivi",
+    "reservar",
+    "agendar",
+    "seguimiento",
+    "ਬੁੱਕ",
+    "ਫਾਲੋ",
+    "बुक",
+    "फ़ॉलो",
+    "फॉलो",
+  ],
+  medication: [
+    "prescription",
+    "medication",
+    "medicine",
+    "medicines",
+    "pills",
+    "tablets",
+    "drug",
+    "ordonnance",
+    "medicament",
+    "receta",
+    "medicamento",
+    "pastilla",
+    "ਦਵਾਈ",
+    "ਪਰਚੀ",
+    "दवा",
+    "दवाई",
+    "पर्चा",
+    "पर्ची",
+  ],
+  discharge: [
+    "discharge",
+    "summary",
+    "instructions",
+    "after leaving",
+    "leaving the hospital",
+    "left the hospital",
+    "after the hospital",
+    "got discharged",
+    "sortie",
+    "resume",
+    "consignes",
+    "alta",
+    "resumen",
+    "instrucciones",
+    "ਛੁੱਟੀ",
+    "ਹਦਾਇਤਾਂ",
+    "डिस्चार्ज",
+    "निर्देश",
+    "सारांश",
+    "छुट्टी",
+  ],
+  recommendations: [
+    "recommend",
+    "advice",
+    "advise",
+    "recommand",
+    "conseil",
+    "recomend",
+    "consejo",
+    "ਸਿਫ਼ਾਰਸ਼",
+    "ਸਿਫਾਰਸ਼",
+    "ਸਲਾਹ",
+    "सलाह",
+    "सिफ़ारिश",
+    "सिफारिश",
+  ],
+  documents: [
+    "document",
+    "records",
+    "files",
+    "paperwork",
+    "documento",
+    "ਦਸਤਾਵੇਜ਼",
+    "ਦਸਤਾਵੇਜ",
+    "दस्तावेज़",
+    "दस्तावेज",
+    "कागज़",
+  ],
+};
+
+export function parseIntent(utterance: string): VoiceIntent {
+  const t = ` ${normalize(utterance)} `;
+  const languages = languagesMentioned(utterance);
+
+  // Safety first: urgent symptoms always get the emergency answer.
+  if (has(t, WORDS.emergency) || /\b911\b/.test(t)) return { type: "emergency" };
+
+  const mentionsDocument =
+    has(t, WORDS.discharge) ||
+    has(t, WORDS.medication) ||
+    has(t, WORDS.documents) ||
+    has(t, WORDS.recommendations);
+
+  // "Switch to French" (but not "read this document in Punjabi").
+  const interfaceTarget = languages.find((l): l is InterfaceLanguage =>
+    (INTERFACE_CODES as string[]).includes(l),
+  );
+  if (
+    interfaceTarget &&
+    has(t, WORDS.switchLanguage) &&
+    !mentionsDocument &&
+    !hasWord(t, WORDS.doctor)
+  )
+    return { type: "switch_language", language: interfaceTarget };
+
+  // Doctors who speak a language: "Find a doctor who speaks English and French".
+  const wantsDoctor = hasWord(t, WORDS.doctor) && !has(t, WORDS.book) && !has(t, WORDS.appointment);
+  if (wantsDoctor && (languages.length || has(t, WORDS.speaks)) && !mentionsDocument)
+    return { type: "find_doctor", languages };
+  if (has(t, WORDS.speaks) && languages.length && !mentionsDocument)
+    return { type: "find_doctor", languages };
+
+  // Appointments.
+  if (has(t, WORDS.appointment) && has(t, WORDS.next) && !has(t, WORDS.book))
+    return { type: "next_appointment" };
+  if (
+    has(t, WORDS.book) &&
+    (has(t, WORDS.appointment) ||
+      hasWord(t, WORDS.doctor) ||
+      /follow|suivi|seguimiento|ਫਾਲੋ|फ़ॉलो|फॉलो/.test(t))
+  )
+    return { type: "book_follow_up" };
+  if (has(t, WORDS.appointment)) return { type: "next_appointment" };
+
+  // Documents. Medication beats discharge ("read my medication instructions").
+  const docLanguage = languages[0];
+  if (has(t, WORDS.recommendations))
+    return {
+      type: "read_document",
+      document: "discharge",
+      section: "recommendations",
+      language: docLanguage,
+    };
+  if (has(t, WORDS.medication))
+    return { type: "read_document", document: "medication", language: docLanguage };
+  if (has(t, WORDS.discharge))
+    return { type: "read_document", document: "discharge", language: docLanguage };
+  if (has(t, WORDS.current) || (has(t, WORDS.documents) && docLanguage))
+    return { type: "read_document", document: "current", language: docLanguage };
+  if (has(t, WORDS.documents)) return { type: "open_documents" };
+
+  // "Find a doctor" with no language.
+  if (wantsDoctor) return { type: "find_doctor", languages };
+
+  // A bare language name ("Punjabi") is most likely a language switch.
+  if (interfaceTarget && t.trim().split(/\s+/).length <= 3)
+    return { type: "switch_language", language: interfaceTarget };
+
+  return { type: "unknown" };
+}
+
+/** Default adapter: understands requests on the device, no network. */
+export const onDeviceVoiceOS: VoiceOSAdapter = {
+  mode: "on-device",
+  async interpret(utterance) {
+    await new Promise((r) => setTimeout(r, 350)); // Lets the processing state register visibly.
+    return parseIntent(utterance);
+  },
+};

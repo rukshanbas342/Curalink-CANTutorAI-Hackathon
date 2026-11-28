@@ -1,0 +1,194 @@
+// Carries out Voice OS intents inside the patient app and writes the reply.
+//
+// Safety rules enforced here:
+// - Navigation and reading are done straight away (easy to undo, nothing is changed).
+// - Booking only OPENS the appointment flow. The patient must review and press Confirm.
+// - Nothing claims success for an integration that isn't connected.
+// - Urgent symptoms always get the 911 message, whatever else was asked.
+import { translate } from "../../i18n/I18nProvider";
+import {
+  INTERFACE_LANGUAGES,
+  formatList,
+  languageName,
+  type InterfaceLanguage,
+} from "../../i18n/languages";
+import { formatAppointment, nextAppointment, type Appointment } from "../../lib/appointmentService";
+import { directory, searchDoctors } from "../../lib/doctorDirectory";
+import { latestDocument, type DocumentService } from "../../lib/documentService";
+import type { VoiceAction, VoiceIntent, VoiceReply } from "../../lib/voice-os/types";
+import { statusLabel } from "./labels";
+import type { AppointmentTab, DocumentRequest, PatientView } from "./navigation";
+
+export type PatientVoiceApi = {
+  language: InterfaceLanguage;
+  setLanguage: (language: InterfaceLanguage) => void;
+  navigate: (view: PatientView, tab?: AppointmentTab) => void;
+  openDocument: (request: Omit<DocumentRequest, "nonce">) => void;
+  /** Return the documents page to its list. */
+  closeDocument: () => void;
+  /** Id of the document open in the reader, if any. */
+  currentDocumentId?: string;
+  setSpokenLanguages: (codes: string[]) => void;
+  appointments: Appointment[];
+  documents: DocumentService;
+  /** Close the assistant (focus returns to the Voice OS button). */
+  close: () => void;
+};
+
+export function createVoiceExecutor(api: PatientVoiceApi) {
+  return async function execute(intent: VoiceIntent): Promise<VoiceReply> {
+    let lang = api.language;
+    const t = () => translate(lang);
+    const reply = (
+      text: string,
+      actions?: VoiceAction[],
+      tone?: VoiceReply["tone"],
+    ): VoiceReply => ({
+      text,
+      actions,
+      tone,
+      language: lang,
+      locale: INTERFACE_LANGUAGES[lang].speechLocale,
+    });
+    const action = (id: string, label: string, run: () => void): VoiceAction => ({
+      id,
+      label,
+      onSelect: () => {
+        run();
+        api.close();
+      },
+    });
+    const listOf = (codes: string[], type: "conjunction" | "disjunction") =>
+      formatList(
+        codes.map((c) => languageName(c, lang)),
+        INTERFACE_LANGUAGES[lang].speechLocale,
+        type,
+      );
+
+    switch (intent.type) {
+      case "emergency":
+        return reply(t()("voice.replyEmergency"), [], "urgent");
+
+      case "switch_language":
+        api.setLanguage(intent.language);
+        lang = intent.language;
+        return reply(t()("voice.replySwitched"));
+
+      case "open_documents": {
+        api.navigate("documents");
+        api.closeDocument();
+        const docs = await api.documents.list(lang);
+        return reply(
+          t()("voice.replyDocuments"),
+          docs.map((d) =>
+            action(`open-${d.id}`, t()("voice.actionOpen", { document: d.title }), () =>
+              api.openDocument({
+                id: d.id,
+                language: d.availableLanguages.includes(lang) ? lang : "en",
+              }),
+            ),
+          ),
+        );
+      }
+
+      case "read_document": {
+        const summary =
+          intent.document === "current" && api.currentDocumentId
+            ? (await api.documents.list(lang)).find((d) => d.id === api.currentDocumentId)
+            : await latestDocument(
+                api.documents,
+                intent.document === "medication" ? "medication" : "discharge",
+                lang,
+              );
+        if (!summary) return reply(t()("docs.loadError"));
+        const requested = intent.language ?? lang;
+        const docLanguage = summary.availableLanguages.includes(requested) ? requested : "en";
+        const request = { id: summary.id, language: docLanguage, section: intent.section };
+        api.navigate("documents");
+        api.openDocument(request);
+        const docTitle =
+          (await api.documents.list(lang)).find((d) => d.id === summary.id)?.title ?? summary.title;
+        const languageLabel = languageName(requested, lang);
+        const text = intent.section
+          ? t()("voice.replyRecommendations", { language: languageLabel })
+          : summary.kind === "medication"
+            ? t()("voice.replyMedications", { language: languageLabel })
+            : t()("voice.replyReadDocument", { document: docTitle, language: languageLabel });
+        return reply(text, [
+          action("read", t()("voice.actionRead"), () =>
+            api.openDocument({ ...request, autoplay: true }),
+          ),
+        ]);
+      }
+
+      case "next_appointment": {
+        const next = nextAppointment(api.appointments);
+        if (!next)
+          return reply(t()("voice.replyNoAppointment"), [
+            action("find", t()("voice.actionFindDoctor"), () =>
+              api.navigate("appointments", "find"),
+            ),
+          ]);
+        const when = formatAppointment(next, INTERFACE_LANGUAGES[lang].speechLocale);
+        return reply(
+          t()("voice.replyNextAppointment", {
+            doctor: next.clinician,
+            date: when.date,
+            time: when.time,
+            status: statusLabel(t(), next.status),
+          }),
+          [
+            action("appointments", t()("voice.actionAppointments"), () =>
+              api.navigate("appointments", "mine"),
+            ),
+          ],
+        );
+      }
+
+      case "book_follow_up":
+        // Opens the flow only. The patient chooses a slot and presses Confirm themselves.
+        api.navigate("appointments", "find");
+        return reply(t()("voice.replyBook"), [
+          action("find", t()("voice.actionFindDoctor"), () => api.navigate("appointments", "find")),
+        ]);
+
+      case "find_doctor": {
+        if (intent.languages.length) api.setSpokenLanguages(intent.languages);
+        api.navigate("appointments", "find");
+        if (!intent.languages.length)
+          return reply(t()("voice.replyBook"), [
+            action("doctors", t()("voice.actionDoctors"), () =>
+              api.navigate("appointments", "find"),
+            ),
+          ]);
+        const matches = searchDoctors(
+          directory,
+          { text: "", specialties: [], languages: intent.languages },
+          { t: t(), nameOf: (c) => languageName(c, lang), uiLanguage: lang },
+        );
+        return reply(
+          matches.length
+            ? t()("voice.replyFoundDoctors", {
+                count: matches.length,
+                languages: listOf(intent.languages, "disjunction"),
+              })
+            : t()("voice.replyNoDoctors", { languages: listOf(intent.languages, "disjunction") }),
+          [
+            action("doctors", t()("voice.actionDoctors"), () =>
+              api.navigate("appointments", "find"),
+            ),
+          ],
+        );
+      }
+
+      default:
+        return reply(t()("voice.replyUnknown"), [
+          action("documents", t()("nav.documents"), () => api.navigate("documents")),
+          action("find", t()("voice.actionFindDoctor"), () => api.navigate("appointments", "find")),
+          action("appointments", t()("voice.actionAppointments"), () =>
+            api.navigate("appointments", "mine"),
+          ),
+        ]);
+    }
+  };
+}

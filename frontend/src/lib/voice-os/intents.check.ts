@@ -51,6 +51,13 @@ const cases: [string, string][] = [
   ["ஆங்கிலத்திற்கு மாற்று, மொழியை மாற்று ஆங்கில", "switch_language"],
   ["எனக்கு நெஞ்சு வலி", "emergency"],
   ["Read my discharge summary in Tamil", "read_document"],
+  ["Speak in Tamil", "set_speaking_language"],
+  ["Talk to me in French", "set_speaking_language"],
+  ["Switch to Tamil", "set_speaking_language"],
+  ["Tamil", "set_speaking_language"],
+  ["தமிழில் பேசு", "set_speaking_language"],
+  ["Parle en espagnol", "set_speaking_language"],
+  ["Find a doctor who speaks Tamil", "find_doctor"],
   ["What's the weather", "unknown"],
 ];
 let fail = 0;

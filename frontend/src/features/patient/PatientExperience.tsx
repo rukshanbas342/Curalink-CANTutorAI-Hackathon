@@ -174,6 +174,7 @@ function PatientApp({
         language,
         speaking,
         setLanguage: changeLanguage,
+        setSpeaking: (code) => setSpokenChoice(code),
         navigate,
         openDocument,
         closeDocument: () => setDocumentRequest(null),

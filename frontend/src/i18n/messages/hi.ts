@@ -307,6 +307,7 @@ export const hi: Messages = {
   "voice.replyNoDoctors":
     "निर्देशिका में अभी कोई डॉक्टर {languages} नहीं बोलता। मैंने फ़िल्टर रखा है ताकि आप उसे बदल सकें।",
   "voice.replySwitched": "हो गया। CuraLink अब हिन्दी में है।",
+  "voice.replySpeaking": "ठीक है, अब मैं {language} में सुनूँगा और जवाब दूँगा। मेन्यू नहीं बदलेंगे।",
   "voice.replyMedications": "ये रहे आपके दवा निर्देश {language} में। क्या मैं इन्हें पढ़ूँ?",
   "voice.replyEmergency":
     "यह ज़रूरी लगता है। अगर सीने में दर्द, साँस लेने में बहुत तकलीफ़ या बेहोशी महसूस हो, तो अभी 911 पर कॉल करें। CuraLink आपातकालीन सेवाओं से संपर्क नहीं कर सकता।",

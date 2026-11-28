@@ -50,6 +50,8 @@ const LANGUAGE_WORDS: Record<string, string[]> = {
 };
 
 const INTERFACE_CODES: InterfaceLanguage[] = ["en", "fr", "es", "pa", "hi"];
+/** Languages the assistant can listen and reply in (see i18n/voiceLanguages.ts). */
+const VOICE_CODES = [...INTERFACE_CODES, "ta"];
 
 const has = (text: string, words: string[]) =>
   words.some((w) => text.includes(normalize(w).trim()));
@@ -110,31 +112,51 @@ const WORDS = {
     "change language",
     "change the language",
     "set language",
-    "speak to me in",
     "passe en",
     "passer en",
     "mets en",
     "changer de langue",
     "change la langue",
-    "parle-moi en",
-    "parle moi en",
     "cambia a",
     "cambiar a",
     "cambia el idioma",
     "cambiar el idioma",
-    "hablame en",
     "ਵਿੱਚ ਬਦਲੋ",
     "ਭਾਸ਼ਾ ਬਦਲੋ",
-    "ਵਿੱਚ ਗੱਲ ਕਰੋ",
     "में बदलो",
     "में बदलें",
     "भाषा बदलो",
     "भाषा बदलें",
-    "में बात करो",
     "மொழிக்கு மாற்று",
     "க்கு மாற்று",
     "மொழியை மாற்று",
+  ],
+  // "Speak in Tamil": changes the language spoken with the assistant, not the menus.
+  speakIn: [
+    "speak in",
+    "speak to me in",
+    "talk in",
+    "talk to me in",
+    "reply in",
+    "answer in",
+    "let's speak",
+    "lets speak",
+    "parle en",
+    "parle-moi en",
+    "parle moi en",
+    "parlons en",
+    "reponds en",
+    "habla en",
+    "hablame en",
+    "hablemos en",
+    "responde en",
+    "ਵਿੱਚ ਗੱਲ ਕਰੋ",
+    "ਵਿੱਚ ਬੋਲੋ",
+    "में बात करो",
+    "में बोलो",
     "ல் பேசு",
+    "ல் பேசலாம்",
+    "ல் பதில் சொல்",
   ],
   // Matched as whole words (see hasWord).
   doctor: [
@@ -337,6 +359,14 @@ export function parseIntent(utterance: string): VoiceIntent {
     has(t, WORDS.documents) ||
     has(t, WORDS.recommendations);
 
+  // "Speak in Tamil" / "Switch to Tamil" (Tamil has no menus): the assistant's language only.
+  const voiceTarget = languages.find((l) => VOICE_CODES.includes(l));
+  if (voiceTarget && !mentionsDocument && !hasWord(t, WORDS.doctor)) {
+    if (has(t, WORDS.speakIn)) return { type: "set_speaking_language", language: voiceTarget };
+    if (has(t, WORDS.switchLanguage) && !(INTERFACE_CODES as string[]).includes(voiceTarget))
+      return { type: "set_speaking_language", language: voiceTarget };
+  }
+
   // "Switch to French" (but not "read this document in Punjabi").
   const interfaceTarget = languages.find((l): l is InterfaceLanguage =>
     (INTERFACE_CODES as string[]).includes(l),
@@ -391,6 +421,8 @@ export function parseIntent(utterance: string): VoiceIntent {
   // A bare language name ("Punjabi") is most likely a language switch.
   if (interfaceTarget && t.trim().split(/\s+/).length <= 3)
     return { type: "switch_language", language: interfaceTarget };
+  if (voiceTarget && t.trim().split(/\s+/).length <= 3)
+    return { type: "set_speaking_language", language: voiceTarget };
 
   return { type: "unknown" };
 }

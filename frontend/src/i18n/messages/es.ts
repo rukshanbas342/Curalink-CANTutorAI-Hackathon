@@ -326,6 +326,8 @@ export const es: Messages = {
   "voice.replyNoDoctors":
     "Ningún médico del directorio habla {languages} todavía. Mantuve el filtro para que pueda cambiarlo.",
   "voice.replySwitched": "Listo. CuraLink ahora está en español.",
+  "voice.replySpeaking":
+    "De acuerdo, le escucharé y responderé en {language}. Los menús no cambian.",
   "voice.replyMedications":
     "Aquí están las instrucciones de sus medicamentos en {language}. ¿Quiere que las lea?",
   "voice.replyEmergency":

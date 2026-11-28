@@ -331,6 +331,7 @@ export const en = {
   "voice.replyNoDoctors":
     "No doctors in the directory speak {languages} yet. I kept the filter so you can change it.",
   "voice.replySwitched": "Done. CuraLink is now in English.",
+  "voice.replySpeaking": "Okay, I’ll listen and reply in {language}. The menus stay the same.",
   "voice.replyMedications":
     "Here are your medication instructions in {language}. Shall I read them?",
   "voice.replyEmergency":

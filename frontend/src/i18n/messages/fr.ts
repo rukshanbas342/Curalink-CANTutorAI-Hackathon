@@ -331,6 +331,8 @@ export const fr: Messages = {
   "voice.replyNoDoctors":
     "Aucun médecin de l’annuaire ne parle encore {languages}. J’ai gardé le filtre pour que vous puissiez le modifier.",
   "voice.replySwitched": "C’est fait. CuraLink est maintenant en français.",
+  "voice.replySpeaking":
+    "D’accord, je vous écoute et je réponds en {language}. Les menus ne changent pas.",
   "voice.replyMedications":
     "Voici vos consignes de médicaments en {language}. Voulez-vous que je les lise ?",
   "voice.replyEmergency":

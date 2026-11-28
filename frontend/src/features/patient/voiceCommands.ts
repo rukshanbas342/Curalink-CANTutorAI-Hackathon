@@ -6,7 +6,13 @@
 // - Nothing claims success for an integration that isn't connected.
 // - Urgent symptoms always get the 911 message, whatever else was asked.
 import { translate } from "../../i18n/I18nProvider";
-import { translateVoice, voiceLocale, type VoiceLanguage } from "../../i18n/voiceLanguages";
+import {
+  isVoiceLanguage,
+  translateVoice,
+  voiceLanguageName,
+  voiceLocale,
+  type VoiceLanguage,
+} from "../../i18n/voiceLanguages";
 import { formatList, languageName, type InterfaceLanguage } from "../../i18n/languages";
 import { formatAppointment, nextAppointment, type Appointment } from "../../lib/appointmentService";
 import { directory, searchDoctors } from "../../lib/doctorDirectory";
@@ -21,6 +27,8 @@ export type PatientVoiceApi = {
   /** Language the patient is speaking: replies and requested documents. */
   speaking: VoiceLanguage;
   setLanguage: (language: InterfaceLanguage) => void;
+  /** Change the language spoken with the assistant only. */
+  setSpeaking: (language: VoiceLanguage) => void;
   navigate: (view: PatientView, tab?: AppointmentTab) => void;
   openDocument: (request: Omit<DocumentRequest, "nonce">) => void;
   /** Return the documents page to its list. */
@@ -72,6 +80,12 @@ export function createVoiceExecutor(api: PatientVoiceApi) {
         api.setLanguage(intent.language);
         lang = intent.language;
         return reply(t()("voice.replySwitched"));
+
+      case "set_speaking_language":
+        if (!isVoiceLanguage(intent.language)) return reply(t()("voice.replyUnknown"));
+        api.setSpeaking(intent.language);
+        lang = intent.language;
+        return reply(t()("voice.replySpeaking", { language: voiceLanguageName(lang) }));
 
       case "open_documents": {
         api.navigate("documents");

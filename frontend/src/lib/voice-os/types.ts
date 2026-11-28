@@ -20,6 +20,8 @@ export type DocumentRef = "discharge" | "medication" | "current";
 export type VoiceIntent =
   | { type: "emergency" }
   | { type: "switch_language"; language: InterfaceLanguage }
+  /** Listen and reply in another language; the menus stay as they are. */
+  | { type: "set_speaking_language"; language: string }
   | { type: "open_documents" }
   | {
       type: "read_document";

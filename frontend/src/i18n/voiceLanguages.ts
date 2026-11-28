@@ -16,6 +16,9 @@ export type VoiceLanguage = InterfaceLanguage | "ta";
 
 export const VOICE_LANGUAGES: VoiceLanguage[] = [...INTERFACE_LANGUAGE_CODES, "ta"];
 
+export const isVoiceLanguage = (code: string): code is VoiceLanguage =>
+  (VOICE_LANGUAGES as string[]).includes(code);
+
 export const voiceLocale = (code: VoiceLanguage) =>
   findSpokenLanguage(code)?.speechLocale ?? "en-CA";
 
@@ -31,6 +34,7 @@ const ta: Partial<Record<MessageKey, string>> = {
   "status.declined": "நிராகரிக்கப்பட்டது",
   "status.cancelled": "ரத்துசெய்யப்பட்டது",
   "status.unavailable": "அந்த நேரம் இப்போது கிடைக்கவில்லை",
+  "voice.replySpeaking": "சரி, இனி {language} மொழியில் கேட்டுப் பதில் சொல்கிறேன். மெனுக்கள் மாறாது.",
   "voice.example1": "எனது டிஸ்சார்ஜ் வழிமுறைகளைப் படி",
   "voice.example2": "எனது அடுத்த சந்திப்பு எப்போது?",
   "voice.example3": "பிரெஞ்சு பேசும் டாக்டரைக் கண்டுபிடி",

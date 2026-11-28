@@ -1,7 +1,12 @@
 {
   "schemaVersion": 1,
   "tools": {
-    "get_checkin": { "args": { "patient_id": "B" }, "expectedGlanceBlocks": 3 },
+    "get_checkin": {
+      "args": {
+        "patient_id": "B"
+      },
+      "expectedGlanceBlocks": 3
+    },
     "submit_checkin": {
       "args": {
         "patient_id": "B",
@@ -13,6 +18,26 @@
       },
       "expectedGlanceBlocks": 2
     },
-    "list_alerts": { "args": {}, "expectedGlanceBlocks": 2 }
+    "list_alerts": {
+      "args": {},
+      "expectedGlanceBlocks": 2
+    },
+    "read_follow_up": {
+      "args": {
+        "section": "follow-up",
+        "language": "ta"
+      },
+      "expectedGlanceBlocks": 3
+    },
+    "list_appointment_slots": {
+      "args": {},
+      "expectedGlanceBlocks": 2
+    },
+    "request_appointment": {
+      "args": {
+        "slot_id": "slot-1"
+      },
+      "expectedGlanceBlocks": 2
+    }
   }
 }

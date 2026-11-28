@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "dev.runs-on.curalink",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "name": "CuraLink",
-  "summary": "Multilingual post-discharge check-ins by voice (demo data only).",
+  "summary": "Multilingual post-discharge check-ins, follow-up instructions read aloud, and appointment requests by voice (demo data).",
   "publisher": {
     "id": "curalink",
     "name": "CuraLink team"
@@ -20,7 +20,9 @@
       "CuraLink",
       "Metformin",
       "Lisinopril",
-      "Atorvastatin"
+      "Atorvastatin",
+      "Sarah Chen",
+      "Maple Health"
     ]
   },
   "tools": [
@@ -232,6 +234,145 @@
         "type": "object",
         "properties": {}
       }
+    },
+    {
+      "name": "read_follow_up",
+      "title": "Read follow-up instructions",
+      "description": "Read the patient's discharge instructions aloud in their language, word for word. Use when the patient asks to read, hear or repeat their follow-up instructions, medicines or warning signs.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "section": {
+            "type": "string",
+            "enum": [
+              "follow-up",
+              "medications",
+              "warning-signs"
+            ],
+            "description": "Which part to read. Default follow-up. Use medications for medicines, warning-signs for when to get help."
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "ta",
+              "en",
+              "fr"
+            ],
+            "description": "Language to use: ta (Tamil), en (English) or fr (French). Omit to use the patient's saved language (Tamil)."
+          },
+          "slow": {
+            "type": "boolean",
+            "description": "true when the patient asks to repeat it more slowly."
+          }
+        }
+      }
+    },
+    {
+      "name": "list_appointment_slots",
+      "title": "See appointment times",
+      "description": "List available follow-up appointment times with the clinician named in the patient's follow-up instructions. Use when the patient asks to book, schedule or see times for that appointment.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "ta",
+              "en",
+              "fr"
+            ],
+            "description": "Language to use: ta (Tamil), en (English) or fr (French). Omit to use the patient's saved language (Tamil)."
+          }
+        }
+      }
+    },
+    {
+      "name": "request_appointment",
+      "title": "Request appointment",
+      "description": "Send a follow-up appointment request for the time the patient chose from list_appointment_slots. Use only after the patient has picked a time; never choose one for them.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "slot_id": {
+            "type": "string",
+            "enum": [
+              "slot-1",
+              "slot-2"
+            ],
+            "description": "slot_id of the time the patient chose, from list_appointment_slots."
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "ta",
+              "en",
+              "fr"
+            ],
+            "description": "Language to use: ta (Tamil), en (English) or fr (French). Omit to use the patient's saved language (Tamil)."
+          }
+        },
+        "required": [
+          "slot_id"
+        ]
+      },
+      "confirmation": {
+        "schemaVersion": 1,
+        "root": {
+          "type": "card",
+          "title": "Request this appointment?",
+          "children": [
+            {
+              "type": "text",
+              "text": "Dr. Sarah Chen · Maple Health Family Medicine Clinic",
+              "variant": "subtitle"
+            },
+            {
+              "type": "select",
+              "bind": "{{slot_id}}",
+              "label": "Date, time and time zone",
+              "required": true,
+              "options": [
+                {
+                  "label": "Wednesday, December 2, 2026, 10:30 a.m. Eastern Time (Toronto)",
+                  "value": "slot-1"
+                },
+                {
+                  "label": "Thursday, December 3, 2026, 2:00 p.m. Eastern Time (Toronto)",
+                  "value": "slot-2"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "Sends a request only. The clinic confirms the appointment.",
+              "variant": "caption",
+              "color": "muted"
+            }
+          ],
+          "footer": [
+            {
+              "type": "actions",
+              "items": [
+                {
+                  "label": "Cancel",
+                  "role": "cancel"
+                },
+                {
+                  "label": "Send request",
+                  "role": "confirm",
+                  "color": "accent"
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ],
   "intents": [
@@ -257,6 +398,75 @@
         "fr": "Voici les suivis signalés.",
         "ta": "கவனிக்க வேண்டிய பதில்கள் இதோ."
       }
+    },
+    {
+      "name": "read_follow_up_instructions",
+      "tool": "read_follow_up",
+      "description": "The patient wants to hear their follow-up instructions read aloud. Not for booking an appointment.",
+      "utterances": {
+        "en": [
+          "Read my follow-up instructions",
+          "Read my discharge instructions"
+        ],
+        "fr": [
+          "Lis mes instructions de suivi"
+        ],
+        "ta": [
+          "எனது பின்தொடர் வழிமுறைகளைப் படி"
+        ]
+      },
+      "response": {
+        "en": "Reading your follow-up instructions.",
+        "fr": "Je lis vos instructions de suivi.",
+        "ta": "உங்கள் பின்தொடர் வழிமுறைகளைப் படிக்கிறேன்."
+      }
+    },
+    {
+      "name": "book_follow_up",
+      "tool": "list_appointment_slots",
+      "description": "The patient wants to book the follow-up appointment from their instructions. Not for reading instructions.",
+      "utterances": {
+        "en": [
+          "Book that appointment",
+          "Book my follow-up appointment"
+        ],
+        "fr": [
+          "Réserve ce rendez-vous"
+        ],
+        "ta": [
+          "அந்தச் சந்திப்பை முன்பதிவு செய்"
+        ]
+      },
+      "response": {
+        "en": "Here are the available times.",
+        "fr": "Voici les disponibilités.",
+        "ta": "கிடைக்கும் நேரங்கள் இதோ."
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "kind": "network",
+      "domains": [
+        "api.elevenlabs.io"
+      ]
+    }
+  ],
+  "preferences": [
+    {
+      "name": "ELEVENLABS_API_KEY",
+      "title": "ElevenLabs API key",
+      "description": "Optional. Reads instructions aloud in a natural voice, including Tamil. In ElevenLabs: Developers → API Keys → Create key (Text to Speech access). Without it, the Mac's built-in voice is used, and Tamil is shown as text only.",
+      "type": "password",
+      "required": false,
+      "placeholder": "sk_..."
+    },
+    {
+      "name": "ELEVENLABS_VOICE_ID",
+      "title": "ElevenLabs voice ID",
+      "description": "Optional. Leave blank for the default multilingual voice.",
+      "type": "text",
+      "required": false
     }
   ]
 }

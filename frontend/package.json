@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "check": "tsc --noEmit && oxfmt --check && vite build"
+    "check": "tsc --noEmit && oxfmt --check && pnpm test:voice && vite build",
+    "test:voice": "node --experimental-strip-types --test src/features/voice/conversation.test.ts api/_tts.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.119.2",

@@ -26,6 +26,8 @@ jobs:
         run: pnpm typecheck
       - name: Formatting (fix locally with `pnpm format`)
         run: pnpm format:check
+      - name: Voice assistant tests
+        run: pnpm test:voice
       - name: Build
         run: pnpm build
 

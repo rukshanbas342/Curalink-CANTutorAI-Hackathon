@@ -13,10 +13,11 @@ export type UserMenuItem = {
   current?: boolean;
 };
 
-/** "Margaret Wilson" → "MW". */
+/** "Margaret Wilson" → "MW", "Dr. Sarah Chen" → "SC" (titles are skipped). */
 export const initialsOf = (name: string) =>
   name
     .trim()
+    .replace(/^(dr|dre|dra|mr|mrs|ms|mx)\.?\s+/i, "")
     .split(/\s+/)
     .filter(Boolean)
     .map((part) => part[0])

@@ -237,7 +237,23 @@ export function createVoiceExecutor(api: PatientVoiceApi) {
     }
   }
 
-  return async function execute(intent: VoiceIntent): Promise<VoiceReply> {
+  const withRetranslate = (intent: VoiceIntent, reply: VoiceReply): VoiceReply =>
+    intent.type === "switch_language"
+      ? reply
+      : {
+          ...reply,
+          retranslate: async (language) =>
+            isVoiceLanguage(language) ? run(intent, { language, quiet: true }) : reply,
+        };
+
+  /** The reply only, when the VoiceOS app already carried the request out. */
+  const describe = async (intent: VoiceIntent): Promise<VoiceReply> => ({
+    ...withRetranslate(intent, await run(intent, { quiet: true })),
+    // The Mac app reads documents and the emergency message itself; other replies are spoken here.
+    silent: intent.type === "read_document" || intent.type === "emergency",
+  });
+
+  const execute = async function execute(intent: VoiceIntent): Promise<VoiceReply> {
     const reply = await run(intent);
     // "CuraLink is now in French" describes a past change, so it stays as said.
     if (intent.type === "switch_language") return reply;
@@ -247,4 +263,5 @@ export function createVoiceExecutor(api: PatientVoiceApi) {
         isVoiceLanguage(language) ? run(intent, { language, quiet: true }) : reply,
     };
   };
+  return Object.assign(execute, { describe });
 }

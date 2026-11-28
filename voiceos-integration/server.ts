@@ -11,8 +11,12 @@ import { usingSupabase } from './backend'
 import { listSupabaseSlots, requestSupabaseSlot } from './booking'
 import { notConfirmed, reply } from './reply'
 import { askCuraLink, SITE_LANGUAGES } from './website'
+import { startBridge } from './bridge'
 
 loadLocalKeys()
+startBridge((text, language) =>
+  askCuraLink(text, SITE_LANGUAGES.includes(language as never) ? (language as never) : undefined, 'website'),
+)
 
 const server = new McpServer({ name: 'curalink', version: manifest.version })
 
@@ -310,7 +314,7 @@ server.registerTool(
     }),
   },
   async ({ request, language }) => {
-    const { title, ...result } = await askCuraLink(request, language)
+    const { title, detail, ...result } = await askCuraLink(request, language)
     return reply(result, [
       { type: 'header', title: title.slice(0, 60), icon: 'voice', trailing: 'CuraLink' },
       {

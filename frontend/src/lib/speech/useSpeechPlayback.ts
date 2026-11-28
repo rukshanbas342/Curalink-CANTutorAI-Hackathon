@@ -96,9 +96,16 @@ export function useSpeechPlayback({
       setState("idle");
       return;
     }
+    const voice = voicesRef.current.find((v) => matchesLocale(v, job.current.locale));
+    // No voice for this language (e.g. Tamil on most computers): an English voice would only
+    // read the numbers and punctuation, so stop and report it instead.
+    if (!voice && voicesRef.current.length) {
+      setError("failed");
+      setState("idle");
+      return;
+    }
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = job.current.locale;
-    const voice = voicesRef.current.find((v) => matchesLocale(v, job.current.locale));
     if (voice) utterance.voice = voice;
     utterance.rate = rateRef.current;
     utterance.onboundary = (e) => {

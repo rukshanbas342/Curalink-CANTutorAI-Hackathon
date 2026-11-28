@@ -66,6 +66,7 @@ async function run(
         CURALINK_REQUESTS_FILE: join(dir, 'requests.json'),
         CURALINK_AUDIO: 'off',
         CURALINK_OPEN: 'off',
+        CURALINK_BRIDGE: 'off',
         CURALINK_SITE_URL: 'http://127.0.0.1:9',
         CURALINK_TEST_CONFIRM: confirm,
         ...backend,

@@ -105,3 +105,16 @@ else https://curalink.runs-on.dev. Try it without VoiceOS: `bun check-ask.ts "Wh
 (opens nothing, plays nothing, prints the link).
 
 Bookings made in VoiceOS appear on the website under Appointments when signed in as the demo patient.
+
+## Website "Ask CuraLink" through VoiceOS (local bridge)
+
+While VoiceOS runs this app, it also listens on `http://127.0.0.1:4777` (this Mac only, CuraLink's
+own website origins only):
+
+- The website's **Ask CuraLink** panel sends requests here, so they take the same path as speaking
+  to VoiceOS: OpenAI understanding, ElevenLabs voice on the Mac, and the page moves itself.
+- Requests spoken to VoiceOS update the CuraLink tab that is already open instead of opening a new one.
+- Without the app (phones, other computers), the website works on its own as before.
+
+Turn it off with `CURALINK_BRIDGE=off`; change the port with `CURALINK_BRIDGE_PORT` (the website
+expects 4777).

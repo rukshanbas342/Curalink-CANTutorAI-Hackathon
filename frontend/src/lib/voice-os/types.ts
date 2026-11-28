@@ -57,7 +57,11 @@ export type VoiceTurn =
   | { role: "patient"; text: string; id: number }
   | ({ role: "assistant"; id: number } & VoiceReply);
 
-export type VoiceContext = { language: InterfaceLanguage };
+export type VoiceContext = {
+  language: InterfaceLanguage;
+  /** Language the patient is speaking with the assistant, if different. */
+  speaking?: string;
+};
 
 /**
  * Integration point for the real CuraLink Voice OS (or any NLU/LLM service).

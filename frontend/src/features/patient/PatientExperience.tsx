@@ -35,7 +35,8 @@ import {
 } from "../../i18n/voiceLanguages";
 import { supabase } from "../../lib/supabase";
 import { createSupabaseAppointmentService } from "../../lib/supabaseAppointmentService";
-import { connectedVoiceOS } from "../../lib/voice-os/connected";
+import { stopVoiceOS, subscribeVoiceOS } from "../../lib/voice-os/bridge";
+import { connectedVoiceOS, handledByVoiceOS } from "../../lib/voice-os/connected";
 import type { VoiceOSAdapter } from "../../lib/voice-os/types";
 import { useVoiceAssistant } from "../../lib/voice-os/useVoiceAssistant";
 import type { Role } from "../../types";
@@ -189,12 +190,12 @@ function PatientApp({
     // The executor reads the latest app state; rebuild it when that state changes.
     [language, speaking, view, documentRequest?.id, appointments, documentService],
   );
-  const voiceContext = useMemo(() => ({ language }), [language]);
+  const voiceContext = useMemo(() => ({ language, speaking }), [language, speaking]);
   const assistant = useVoiceAssistant({
     adapter: voiceOS,
     context: voiceContext,
     recognitionLocale: voiceLocale(speaking),
-    execute,
+    execute: (intent) => (handledByVoiceOS(intent) ? execute.describe(intent) : execute(intent)),
   });
   // Opened by the VoiceOS app (voiceos-integration/website.ts): go where it asked, label it,
   // then clean the address bar. VoiceOS reads aloud itself; browsers block sound in a new tab.
@@ -202,9 +203,8 @@ function PatientApp({
   const [voiceOSDocument, setVoiceOSDocument] = useState<Omit<DocumentRequest, "nonce"> | null>(
     null,
   );
-  useEffect(() => {
-    const p = new URLSearchParams(window.location.search);
-    if (p.get("voiceos") !== "1") return;
+  const [voiceOSLive, setVoiceOSLive] = useState(false);
+  const applyVoiceOS = (p: URLSearchParams) => {
     const ui = p.get("ui");
     if (ui && isInterfaceLanguage(ui)) changeLanguage(ui);
     const speak = p.get("speak");
@@ -225,7 +225,22 @@ function PatientApp({
     else if (view === "appointments")
       navigate("appointments", p.get("tab") === "find" ? "find" : "mine");
     setVoiceOSRequest(p.get("q") ?? "");
-    window.history.replaceState(null, "", window.location.pathname);
+    if (view === "documents") setVoiceOpen(false); // let the patient follow the text
+  };
+  const applyVoiceOSRef = useRef(applyVoiceOS);
+  applyVoiceOSRef.current = applyVoiceOS;
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get("voiceos") === "1") {
+      applyVoiceOS(p);
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+    // Live link to the VoiceOS app: requests spoken to VoiceOS (or sent from this panel) move
+    // this tab instead of opening new ones.
+    return subscribeVoiceOS((params) => {
+      setVoiceOSLive(true);
+      applyVoiceOSRef.current(params);
+    });
   }, []);
 
   // Changing the spoken language re-translates the conversation so far.
@@ -315,7 +330,17 @@ function PatientApp({
               <span className="font-semibold">{t("voice.viaVoiceOS")}</span>
               {voiceOSRequest && <> · “{voiceOSRequest}”</>}
             </p>
-            {voiceOSDocument && (
+            {voiceOSLive && (
+              <button
+                type="button"
+                onClick={stopVoiceOS}
+                className="flex items-center gap-1 rounded-lg border border-teal-300 bg-white px-3 py-1.5 font-semibold text-teal-900 hover:bg-teal-100"
+              >
+                <Icon name="stop" />
+                {t("reader.stop")}
+              </button>
+            )}
+            {voiceOSDocument && !voiceOSLive && (
               <button
                 type="button"
                 onClick={() => openDocument({ ...voiceOSDocument, autoplay: true })}

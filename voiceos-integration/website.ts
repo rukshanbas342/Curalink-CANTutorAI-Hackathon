@@ -12,6 +12,7 @@ import { parseIntent } from '../frontend/src/lib/voice-os/intents'
 import type { VoiceIntent } from '../frontend/src/lib/voice-os/types'
 import { speak } from './audio'
 import { patient } from './followup'
+import { pushToWebsite } from './bridge'
 
 export const SITE_LANGUAGES = ['en', 'fr', 'es', 'pa', 'hi', 'ta'] as const
 export type SiteLanguage = (typeof SITE_LANGUAGES)[number]
@@ -56,6 +57,8 @@ function openSite(site: string, params: Record<string, string | undefined>) {
   for (const [k, v] of Object.entries(params)) if (v) query.set(k, v)
   const url = `${site}/?${query}`
   if (process.env.CURALINK_OPEN === 'print') return url // tests: report the link, open nothing
+  // A CuraLink tab is open and listening: update it instead of opening a new one.
+  if (pushToWebsite(Object.fromEntries(query))) return 'open tab'
   if (process.env.CURALINK_OPEN === 'off' || process.platform !== 'darwin') return null
   execFile('/usr/bin/open', [url], () => {})
   return url
@@ -66,6 +69,8 @@ const isSiteLanguage = (code: unknown): code is SiteLanguage =>
 
 export type AskResult = {
   intent: string
+  /** The full intent, so the website can describe it in its own words. */
+  detail: VoiceIntent
   understood_by: 'openai' | 'keywords'
   opened?: string | null
   text_to_show?: string
@@ -76,12 +81,12 @@ export type AskResult = {
   agent_rules: string
 }
 
-export async function askCuraLink(request: string, language?: SiteLanguage): Promise<AskResult> {
+export async function askCuraLink(request: string, language?: SiteLanguage, from: 'voiceos' | 'website' = 'voiceos'): Promise<AskResult> {
   const site = await siteUrl()
   const { intent, by } = await understand(site, request)
   const lang: SiteLanguage = language ?? (patient.preferredLanguage as SiteLanguage)
-  const base = { intent: intent.type, understood_by: by }
-  const open = (params: Record<string, string | undefined>) => openSite(site, { q: request, ...params })
+  const base = { intent: intent.type, detail: intent, understood_by: by }
+  const open = (params: Record<string, string | undefined>) => openSite(site, { q: request, from, ...params })
 
   switch (intent.type) {
     case 'emergency': {

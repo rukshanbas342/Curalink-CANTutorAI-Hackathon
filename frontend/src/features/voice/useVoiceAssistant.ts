@@ -12,7 +12,7 @@ import {
 } from "./conversation.ts";
 import { formatSlotTime } from "./format.ts";
 import { createRepeatFilter } from "./intents.ts";
-import { createBrowserSpeechAdapter, type SpeechAdapter } from "./speech.ts";
+import { createCloudSpeechAdapter, type SpeechAdapter } from "./speech.ts";
 import { STRINGS } from "./strings.ts";
 import type {
   BookingRequest,
@@ -37,7 +37,10 @@ export type VoiceAssistantOptions = {
   onBook: (request: BookingRequest) => Promise<BookingResult>;
   /** Called when the assistant reads a section, so the reader can scroll to or highlight it. */
   onSectionFocus?: (sectionId: string) => void;
-  /** Override speech input and output (tests, or a different provider). */
+  /**
+   * Override speech input and output. Default: ElevenLabs voice via /api/tts when deployed,
+   * browser voice otherwise; browser speech recognition for listening.
+   */
   speechAdapter?: SpeechAdapter;
 };
 
@@ -68,7 +71,7 @@ export function useVoiceAssistant(options: VoiceAssistantOptions) {
   const optionsRef = useRef(options);
   optionsRef.current = options;
 
-  const [adapter] = useState(() => options.speechAdapter ?? createBrowserSpeechAdapter());
+  const [adapter] = useState(() => options.speechAdapter ?? createCloudSpeechAdapter());
   const [state, setState] = useState<ConversationState>(() => initialState(ctx));
   const stateRef = useRef(state);
   const [transcript, setTranscript] = useState("");

@@ -6,7 +6,11 @@ export {
   type VoiceAssistantOptions,
   type VoiceConfirmation,
 } from "./useVoiceAssistant.ts";
-export { createBrowserSpeechAdapter, type SpeechAdapter } from "./speech.ts";
+export {
+  createBrowserSpeechAdapter,
+  createCloudSpeechAdapter,
+  type SpeechAdapter,
+} from "./speech.ts";
 export { createFixtureBooking, sampleDocument, sampleSlots } from "./fixtures.ts";
 export type {
   BookingRequest,

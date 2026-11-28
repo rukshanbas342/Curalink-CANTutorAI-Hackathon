@@ -1,4 +1,4 @@
-// Speech adapter: the only file that touches microphone and audio APIs.
+// Speech adapters: the only file that touches microphone and audio APIs.
 //
 // VoiceOS has no browser SDK or web API (checked against docs.voiceos.com, Nov 2026), so in-page
 // listening and playback use the browser's Web Speech API. VoiceOS reaches this module through
@@ -137,6 +137,69 @@ export function createBrowserSpeechAdapter(): SpeechAdapter {
     cancelSpeech() {
       cancelled++;
       synth?.cancel();
+    },
+  };
+}
+
+/**
+ * Speaks with ElevenLabs through our /api/tts Vercel function (natural voice, supports Tamil),
+ * and falls back to `fallback` when the function is missing (local `pnpm dev`) or unconfigured.
+ * Listening always uses `fallback`.
+ */
+export function createCloudSpeechAdapter(
+  fallback: SpeechAdapter = createBrowserSpeechAdapter(),
+  endpoint = "/api/tts",
+): SpeechAdapter {
+  const canPlay = typeof window !== "undefined" && typeof Audio !== "undefined";
+  let available: boolean | undefined; // unknown until the first request
+  let cancelled = 0;
+  let controller: AbortController | null = null;
+  let player: HTMLAudioElement | null = null;
+
+  return {
+    canListen: fallback.canListen,
+    canSpeak: canPlay || fallback.canSpeak,
+    listen: (options) => fallback.listen(options),
+    async speak(text, options) {
+      if (!canPlay || available === false) return fallback.speak(text, options);
+      const token = cancelled;
+      controller = new AbortController();
+      let url = "";
+      try {
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ text, rate: options.rate }),
+          signal: controller.signal,
+        });
+        if (!res.ok || !res.headers.get("content-type")?.includes("audio"))
+          throw new Error(`TTS ${res.status}`);
+        available = true;
+        url = URL.createObjectURL(await res.blob());
+        if (token !== cancelled) return;
+        await new Promise<void>((resolve) => {
+          const audio = new Audio(url);
+          player = audio;
+          audio.onended = audio.onerror = audio.onpause = () => resolve();
+          audio.play().catch(() => resolve());
+        });
+      } catch {
+        if (token !== cancelled) return; // stopped by the user
+        if (available !== true) available = false; // no function here: use the browser voice from now on
+        return fallback.speak(text, options);
+      } finally {
+        if (url) URL.revokeObjectURL(url);
+      }
+    },
+    cancelSpeech() {
+      cancelled++;
+      controller?.abort();
+      if (player) {
+        player.pause();
+        player.removeAttribute("src");
+      }
+      player = null;
+      fallback.cancelSpeech();
     },
   };
 }

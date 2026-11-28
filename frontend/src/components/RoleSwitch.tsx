@@ -2,10 +2,20 @@ import { Icon } from "./Icon";
 import { button } from "./ui";
 import type { Role } from "../types";
 
-export function RoleSwitch({ role, onChange }: { role: Role; onChange: (role: Role) => void }) {
+export function RoleSwitch({
+  role,
+  onChange,
+  labels = { group: "Demo experience", Doctor: "Doctor view", Patient: "Patient view" },
+}: {
+  role: Role;
+  onChange: (role: Role) => void;
+  /** Optional translations (the patient app passes its interface language). */
+  labels?: { group: string; Doctor: string; Patient: string };
+}) {
   return (
     <div
-      aria-label="Demo experience"
+      role="group"
+      aria-label={labels.group}
       className="inline-flex rounded-xl border border-[#dce5df] bg-[#f4f7f5] p-1"
     >
       {(["Doctor", "Patient"] as const).map((item) => (
@@ -16,7 +26,7 @@ export function RoleSwitch({ role, onChange }: { role: Role; onChange: (role: Ro
           className={`${button} ${role === item ? "bg-white text-teal-900 shadow-sm" : "text-slate-600"}`}
         >
           <Icon name={item === "Doctor" ? "people" : "grid"} />
-          {item} view
+          <span className="whitespace-nowrap">{labels[item]}</span>
         </button>
       ))}
     </div>

@@ -292,6 +292,14 @@ export const en = {
   "voice.stateUnsupported": "Voice input isn’t available in this browser. Type your request below.",
   "voice.stateError": "Sorry, I didn’t catch that",
   "voice.stateErrorHelp": "Try again, or type your request.",
+  "voice.error.network":
+    "Chrome couldn’t reach its speech service. Check your internet connection, or use Google Chrome (other browsers often can’t do voice input).",
+  "voice.error.microphone":
+    "No microphone could be used. On a Mac, open System Settings → Privacy & Security → Microphone and turn on your browser, then reload this page.",
+  "voice.error.language":
+    "This browser can’t recognise {language} speech. Choose another language under “Speak in”, or type your request.",
+  "voice.error.no-speech": "I didn’t hear anything. Tap the microphone, then speak clearly.",
+  "voice.error.failed": "Voice input stopped unexpectedly. Try again, or type your request.",
   "voice.start": "Start listening",
   "voice.stop": "Stop listening",
   "voice.retry": "Try again",

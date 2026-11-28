@@ -20,6 +20,8 @@ import type {
 
 export type VoiceAssistantController = {
   state: VoiceState;
+  /** Why listening failed, when state is "error". */
+  error: RecognitionError | null;
   /** Live words while listening, or the editable transcript in the "transcript" state. */
   transcript: string;
   setTranscript: (text: string) => void;
@@ -53,6 +55,7 @@ export function useVoiceAssistant({
   execute: (intent: VoiceIntent, utterance: string) => Promise<VoiceReply> | VoiceReply;
 }): VoiceAssistantController {
   const [state, setState] = useState<VoiceState>("ready");
+  const [error, setError] = useState<RecognitionError | null>(null);
   const [transcript, setTranscript] = useState("");
   const [turns, setTurns] = useState<VoiceTurn[]>([]);
   const [lastReply, setLastReply] = useState<VoiceReply | null>(null);
@@ -61,6 +64,7 @@ export function useVoiceAssistant({
   const playback = useSpeechPlayback();
 
   const onError = useCallback((error: RecognitionError) => {
+    setError(error);
     setState(
       error === "permission-denied"
         ? "permission-denied"
@@ -128,6 +132,7 @@ export function useVoiceAssistant({
 
   return {
     state,
+    error,
     transcript: state === "listening" ? recognition.interim : transcript,
     setTranscript,
     turns,

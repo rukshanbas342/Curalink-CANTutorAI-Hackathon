@@ -8,6 +8,8 @@ export type RecognitionError =
   | "unsupported"
   | "no-speech"
   | "network"
+  | "microphone" // no microphone, or macOS / Windows blocks the browser from using it
+  | "language" // the browser can't recognise this language
   | "failed";
 
 export type SpeechRecognitionController = {
@@ -88,6 +90,7 @@ export function useSpeechRecognition({
         setInterim(latest);
       };
       r.onerror = (e) => {
+        console.warn("Speech recognition error:", e.error, "language:", locale);
         if (e.error === "aborted") {
           aborted = true;
           return;
@@ -100,7 +103,11 @@ export function useSpeechRecognition({
               ? "no-speech"
               : e.error === "network"
                 ? "network"
-                : "failed",
+                : e.error === "audio-capture"
+                  ? "microphone"
+                  : e.error === "language-not-supported"
+                    ? "language"
+                    : "failed",
         );
       };
       r.onend = () => {

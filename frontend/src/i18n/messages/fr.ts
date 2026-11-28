@@ -292,6 +292,14 @@ export const fr: Messages = {
     "La saisie vocale n’est pas disponible dans ce navigateur. Écrivez votre demande ci-dessous.",
   "voice.stateError": "Désolé, je n’ai pas compris",
   "voice.stateErrorHelp": "Réessayez ou écrivez votre demande.",
+  "voice.error.network":
+    "Chrome n’a pas pu joindre son service vocal. Vérifiez votre connexion Internet ou utilisez Google Chrome.",
+  "voice.error.microphone":
+    "Aucun micro n’est utilisable. Sur Mac : Réglages Système → Confidentialité et sécurité → Micro, activez votre navigateur, puis rechargez la page.",
+  "voice.error.language":
+    "Ce navigateur ne reconnaît pas le {language} parlé. Choisissez une autre langue sous « Parler en » ou écrivez votre demande.",
+  "voice.error.no-speech": "Je n’ai rien entendu. Touchez le micro, puis parlez clairement.",
+  "voice.error.failed": "La saisie vocale s’est arrêtée. Réessayez ou écrivez votre demande.",
   "voice.start": "Commencer l’écoute",
   "voice.stop": "Arrêter l’écoute",
   "voice.retry": "Réessayer",

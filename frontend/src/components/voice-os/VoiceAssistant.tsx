@@ -44,6 +44,7 @@ export function VoiceAssistant({
   onRepeat,
   onStopSpeaking,
   examples,
+  errorHelp,
   speakLanguage,
   speakOptions,
   onSpeakLanguageChange,
@@ -67,6 +68,8 @@ export function VoiceAssistant({
   onStopSpeaking: () => void;
   /** Example requests, shown before the first turn. Selecting one sends it. */
   examples: string[];
+  /** Specific advice when listening failed; replaces the generic "try again" text. */
+  errorHelp?: string;
   /** Language the patient speaks and hears, which may differ from the interface. */
   speakLanguage: string;
   speakOptions: { code: string; label: string }[];
@@ -191,7 +194,7 @@ export function VoiceAssistant({
             <div className="py-2">
               <VoiceInteraction
                 state={state}
-                labels={labels.interaction}
+                labels={errorHelp ? { ...labels.interaction, errorHelp } : labels.interaction}
                 onStart={onStart}
                 onStop={onStop}
                 onRetry={onRetry}

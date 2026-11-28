@@ -374,6 +374,16 @@ function PatientApp({
         examples={(
           ["voice.example1", "voice.example2", "voice.example3", "voice.example4"] as const
         ).map((key) => translateVoice(speaking)(key))}
+        errorHelp={
+          assistant.state === "error" &&
+          assistant.error &&
+          assistant.error !== "permission-denied" &&
+          assistant.error !== "unsupported"
+            ? t(`voice.error.${assistant.error}`, {
+                language: voiceLanguageName(speaking),
+              })
+            : undefined
+        }
         speakLanguage={speaking}
         speakOptions={VOICE_LANGUAGES.map((code) => ({ code, label: voiceLanguageName(code) }))}
         onSpeakLanguageChange={(code) => {

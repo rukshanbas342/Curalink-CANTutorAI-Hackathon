@@ -287,6 +287,14 @@ export const es: Messages = {
     "La entrada de voz no está disponible en este navegador. Escriba su solicitud abajo.",
   "voice.stateError": "Lo siento, no le entendí",
   "voice.stateErrorHelp": "Inténtelo de nuevo o escriba su solicitud.",
+  "voice.error.network":
+    "Chrome no pudo conectar con su servicio de voz. Revise su conexión a Internet o use Google Chrome.",
+  "voice.error.microphone":
+    "No se puede usar ningún micrófono. En Mac: Ajustes del Sistema → Privacidad y seguridad → Micrófono, active su navegador y recargue la página.",
+  "voice.error.language":
+    "Este navegador no reconoce el {language} hablado. Elija otro idioma en «Hablar en» o escriba su solicitud.",
+  "voice.error.no-speech": "No oí nada. Toque el micrófono y hable con claridad.",
+  "voice.error.failed": "La entrada de voz se detuvo. Inténtelo de nuevo o escriba su solicitud.",
   "voice.start": "Empezar a escuchar",
   "voice.stop": "Dejar de escuchar",
   "voice.retry": "Intentar de nuevo",

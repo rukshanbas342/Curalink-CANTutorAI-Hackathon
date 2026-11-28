@@ -7,6 +7,7 @@ import { LanguageSelector } from "../../components/accessibility/LanguageSelecto
 import { AccountMenu } from "../../components/auth/AccountMenu";
 import { Icon } from "../../components/Icon";
 import { CuraLinkLogo } from "../../components/CuraLinkLogo";
+import { button } from "../../components/ui";
 import { RoleSwitch } from "../../components/RoleSwitch";
 import { VoiceAssistant } from "../../components/voice-os/VoiceAssistant";
 import { VoiceAssistantButton } from "../../components/voice-os/VoiceAssistantButton";
@@ -25,6 +26,7 @@ import {
 import { useDemoAccount } from "../../lib/demoAccount";
 import type { DirectoryDoctor } from "../../lib/doctorDirectory";
 import { demoDocumentService, type DocumentService } from "../../lib/documentService";
+import { useAccessibilitySettings } from "../../lib/accessibilitySettings";
 import { usePersistentState } from "../../lib/usePersistentState";
 import {
   VOICE_LANGUAGES,
@@ -48,6 +50,7 @@ import { DocumentsPage } from "./DocumentsPage";
 import { HomePage } from "./HomePage";
 import { voiceAssistantLabels } from "./labels";
 import { MedicationsPage } from "./MedicationsPage";
+import { SettingsPage } from "./SettingsPage";
 import {
   NAV_ITEMS,
   type AppointmentTab,
@@ -149,6 +152,7 @@ function PatientApp({
     if (view === "appointments" && appointmentService.connected) refreshAppointments();
   }, [view]);
 
+  const display = useAccessibilitySettings();
   const navigate = (next: PatientView, tab?: AppointmentTab) => {
     if (tab) setApptTab(tab);
     setView(next);
@@ -255,7 +259,10 @@ function PatientApp({
   };
 
   return (
-    <div className="min-h-screen bg-white text-[#233b35] font-sans overflow-x-hidden">
+    <div
+      {...display.rootAttributes}
+      className="curalink-patient min-h-screen bg-white text-[#233b35] font-sans overflow-x-hidden"
+    >
       <a
         href="#patient-main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-teal-900 focus:px-4 focus:py-2 focus:text-white"
@@ -282,6 +289,19 @@ function PatientApp({
                 localizedName: code === language ? undefined : nameOf(code),
               }))}
             />
+            <button
+              type="button"
+              onClick={() => navigate("settings")}
+              aria-current={view === "settings" ? "page" : undefined}
+              aria-label={t("nav.settings")}
+              title={t("nav.settings")}
+              className={`${button} border ${view === "settings" ? "border-teal-700 bg-teal-50 text-teal-900" : "border-slate-200 bg-white text-slate-700 hover:border-teal-600"}`}
+            >
+              <Icon name="settings" />
+              <span aria-hidden="true" className="hidden sm:inline">
+                {t("nav.settings")}
+              </span>
+            </button>
             {account ? (
               <AccountMenu
                 name={account.name}
@@ -449,6 +469,15 @@ function PatientApp({
             onCheckIn={onCheckIn}
             onSubmitted={() => setSubmitted(true)}
             onBack={() => navigate("home")}
+          />
+        )}
+
+        {view === "settings" && (
+          <SettingsPage
+            settings={display.settings}
+            onChange={display.update}
+            onReset={display.reset}
+            onLanguageChange={changeLanguage}
           />
         )}
 

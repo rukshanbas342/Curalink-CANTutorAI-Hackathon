@@ -4,10 +4,21 @@ import { useEffect, useState } from "react";
 import { initialPatients } from "./data/patients";
 import { DoctorWorkspace } from "./features/doctor/DoctorWorkspace";
 import { PatientExperience } from "./features/patient/PatientExperience";
+import { useAuth } from "./lib/authContext";
 import type { Patient, Role } from "./types";
 
+// Sign-in comes first (features/auth/AuthProvider). Signed in, the workspace comes from the
+// account's stored role and can't be switched. Without Supabase keys the demo role switch works.
 export default function App() {
-  const [role, setRole] = useState<Role>("Patient");
+  const auth = useAuth();
+  const signedIn = auth.account;
+  const [role, setRole] = useState<Role>(signedIn?.role === "doctor" ? "Doctor" : "Patient");
+  useEffect(() => {
+    if (signedIn) setRole(signedIn.role === "doctor" ? "Doctor" : "Patient");
+  }, [signedIn?.id, signedIn?.role]);
+  const account = signedIn
+    ? { name: signedIn.fullName || signedIn.email, onSignOut: auth.signOut }
+    : undefined;
   const [patients, setPatients] = useState<Patient[]>(() => {
     try {
       return JSON.parse(localStorage.getItem("voiceos-patients") || "null") || initialPatients;
@@ -30,6 +41,7 @@ export default function App() {
     setPatients((ps) => ps.map((p, i) => (i === 0 ? { ...p, adherence: taken ? 67 : 100 } : p)));
   };
   const switchRole = (next: Role) => {
+    if (signedIn) return; // Signed-in accounts stay in their own workspace.
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     setRole(next);
   };
@@ -40,6 +52,7 @@ export default function App() {
         onMedication={recordMedication}
         reviewed={resolved}
         onRoleChange={switchRole}
+        account={account}
         onCheckIn={(concern) => {
           const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
           setLogs((l) => [
@@ -64,6 +77,7 @@ export default function App() {
       resolved={resolved}
       setResolved={setResolved}
       onRoleChange={switchRole}
+      account={account}
     />
   );
 }

@@ -56,6 +56,24 @@ Then sign out of the website so the demo starts signed out.
 - Content comes from `voiceos-integration/followup.ts`. The team approved the Tamil follow-up and medication text, so it is seeded as `approved` (reviewed by Dr. Chen). French is still `draft`: patients see English for it until Dr. Chen (or the content owner) sets `review_status = 'approved'`.
 - Re-running `seed:demo` resets the two demo patients and the two demo slots to the starting state. Dr. Chen's other slots and other patients are left alone.
 
+## Doctor accounts (dual-portal login)
+
+`20261129000000_account_status.sql` adds `profiles.account_status` (`active` / `pending` / `suspended`). Existing profiles become `active`.
+
+- Signing up through the **Patient** portal creates an active patient, as before.
+- Signing up through the **Doctor** portal sends `requested_portal: "doctor"`, which creates a **pending** clinician. Any other metadata, including `role`, is still ignored.
+- Pending or suspended clinicians get no clinician access. `my_role()`, `is_assigned_clinician()` and `assert_role()` only count active accounts, so they can't add slots, be assigned patients, or read patient records.
+- Users can't change their own `role` or `account_status`.
+
+To approve a doctor (administrator, SQL editor):
+
+```sql
+update public.profiles set account_status = 'active'
+where id = '<user id>' and role = 'clinician' and account_status = 'pending';
+```
+
+Then add their `provider_details` and `care_assignments` as usual. Apply this migration **before** deploying the login frontend: the login reads `account_status`.
+
 ## Keys
 
 - Website (`frontend/.env`): project URL and **publishable** key only.

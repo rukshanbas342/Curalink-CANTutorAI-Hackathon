@@ -4,6 +4,7 @@
 // The props are unchanged from before, so src/App.tsx needs no edits to use this version.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LanguageSelector } from "../../components/accessibility/LanguageSelector";
+import { AccountMenu } from "../../components/auth/AccountMenu";
 import { CuraLinkLogo } from "../../components/CuraLinkLogo";
 import { RoleSwitch } from "../../components/RoleSwitch";
 import { VoiceAssistant } from "../../components/voice-os/VoiceAssistant";
@@ -51,6 +52,8 @@ export type PatientExperienceProps = {
   onCheckIn: (concern: boolean) => void;
   onRoleChange: (role: Role) => void;
   reviewed: boolean;
+  /** Signed-in patient; replaces the demo role switch. */
+  account?: { name: string; onSignOut: () => Promise<void> };
   /** Integrations: default to on-device/demo implementations. Engineer 3 can pass real ones. */
   voiceOS?: VoiceOSAdapter;
   appointmentService?: AppointmentService;
@@ -71,6 +74,7 @@ function PatientApp({
   onCheckIn,
   onRoleChange,
   reviewed,
+  account,
   voiceOS = onDeviceVoiceOS,
   appointmentService: injectedAppointmentService,
   documentService = demoDocumentService,
@@ -214,15 +218,26 @@ function PatientApp({
                 localizedName: code === language ? undefined : nameOf(code),
               }))}
             />
-            <RoleSwitch
-              role="Patient"
-              onChange={onRoleChange}
-              labels={{
-                group: t("role.group"),
-                Doctor: t("role.doctor"),
-                Patient: t("role.patient"),
-              }}
-            />
+            {account ? (
+              <AccountMenu
+                name={account.name}
+                roleLabel={t("role.patient")}
+                signOutLabel={t("account.signOut")}
+                onSignOut={account.onSignOut}
+              />
+            ) : (
+              <>
+                <RoleSwitch
+                  role="Patient"
+                  onChange={onRoleChange}
+                  labels={{
+                    group: t("role.group"),
+                    Doctor: t("role.doctor"),
+                    Patient: t("role.patient"),
+                  }}
+                />
+              </>
+            )}
           </div>
         </div>
         <nav
@@ -257,7 +272,7 @@ function PatientApp({
         className="max-w-5xl mx-auto px-4 py-5 md:p-6 pb-28 outline-none"
       >
         <h1 className="text-2xl font-semibold tracking-tight mb-4">
-          {t("app.greeting", { name: "Margaret" })}
+          {t("app.greeting", { name: account?.name.split(" ")[0] || "Margaret" })}
           <span className="text-teal-700">.</span>
         </h1>
 
@@ -295,9 +310,7 @@ function PatientApp({
               demoAccount.available
                 ? {
                     name: demoAccount.account?.name ?? null,
-                    isClinician: demoAccount.account?.role === "clinician",
-                    signIn: demoAccount.signIn,
-                    signOut: demoAccount.signOut,
+                    onSignIn: () => demoAccount.openSignIn("patient"),
                   }
                 : undefined
             }

@@ -182,17 +182,10 @@ export const es: Messages = {
   "account.title": "Cuenta de demostración de la clínica",
   "account.intro":
     "Inicie sesión con una cuenta de demostración de CuraLink para ver las solicitudes de la clínica, incluidas las hechas por voz.",
-  "account.email": "Correo electrónico",
-  "account.password": "Contraseña",
   "account.signIn": "Iniciar sesión",
-  "account.signingIn": "Iniciando sesión…",
   "account.signOut": "Cerrar sesión",
   "account.signedIn":
     "Sesión iniciada como {name}. Las citas de abajo vienen del sistema de la clínica.",
-  "account.error":
-    "No se pudo iniciar sesión. Revise el correo y la contraseña e inténtelo de nuevo.",
-  "account.notPatient":
-    "Esta es una cuenta de profesional clínico. Use la Vista del médico para revisar las solicitudes.",
   "appt.liveNotice":
     "Conectado a la clínica de demostración de CuraLink. La Dra. Sarah Chen revisa cada solicitud antes de confirmarla.",
   "appt.refresh": "Actualizar",

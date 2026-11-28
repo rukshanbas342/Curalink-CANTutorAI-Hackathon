@@ -27,7 +27,8 @@ export function PatientsPanel({
   go: (view: string) => void;
   onSelect: (p: Patient) => void;
   onReviewHighRisk: () => void;
-  onPreviewPatient: () => void;
+  /** Omitted for signed-in clinicians, who can't switch into the patient workspace. */
+  onPreviewPatient?: () => void;
 }) {
   return (
     <section className="grid xl:grid-cols-[minmax(0,1fr)_280px] gap-4">
@@ -168,11 +169,15 @@ export function PatientsPanel({
               icon: "pill" as IconName,
               action: () => go("Medications"),
             },
-            {
-              label: "Preview patient experience",
-              icon: "people" as IconName,
-              action: onPreviewPatient,
-            },
+            ...(onPreviewPatient
+              ? [
+                  {
+                    label: "Preview patient experience",
+                    icon: "people" as IconName,
+                    action: onPreviewPatient,
+                  },
+                ]
+              : []),
           ].map((a) => (
             <button
               key={a.label}

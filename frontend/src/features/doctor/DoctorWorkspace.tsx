@@ -3,6 +3,7 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { CuraLinkLogo } from "../../components/CuraLinkLogo";
 import { Icon, type IconName } from "../../components/Icon";
+import { AccountMenu } from "../../components/auth/AccountMenu";
 import { RoleSwitch } from "../../components/RoleSwitch";
 import { button } from "../../components/ui";
 import { initialPatients } from "../../data/patients";
@@ -35,6 +36,7 @@ export function DoctorWorkspace({
   resolved,
   setResolved,
   onRoleChange,
+  account,
 }: {
   patients: Patient[];
   setPatients: Dispatch<SetStateAction<Patient[]>>;
@@ -45,6 +47,8 @@ export function DoctorWorkspace({
   resolved: boolean;
   setResolved: (r: boolean) => void;
   onRoleChange: (role: Role) => void;
+  /** Signed-in clinician; replaces the demo role switch. */
+  account?: { name: string; onSignOut: () => Promise<void> };
 }) {
   const [view, setView] = useState("Overview");
   const [query, setQuery] = useState("");
@@ -133,7 +137,13 @@ export function DoctorWorkspace({
       </aside>
       <div className="lg:ml-[228px]">
         <header className="min-h-16 border-b border-[#e2e8e4] bg-white px-5 md:px-6 flex flex-wrap items-center justify-between gap-3 py-2">
-          <RoleSwitch role="Doctor" onChange={onRoleChange} />
+          {account ? (
+            <AccountMenu name={account.name} roleLabel="Clinician" onSignOut={account.onSignOut} />
+          ) : (
+            <>
+              <RoleSwitch role="Doctor" onChange={onRoleChange} />
+            </>
+          )}
           <div className="flex items-center gap-2 text-sm">
             <span className="font-semibold">CuraLink</span>
             <span className="hidden xl:inline text-slate-600">/ Maple Health</span>
@@ -255,7 +265,7 @@ export function DoctorWorkspace({
                 go("Patients");
                 setRiskFilter("High risk");
               }}
-              onPreviewPatient={() => onRoleChange("Patient")}
+              onPreviewPatient={account ? undefined : () => onRoleChange("Patient")}
             />
           )}
           {view === "Follow-up calls" && (

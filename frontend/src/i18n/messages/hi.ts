@@ -257,7 +257,7 @@ export const hi: Messages = {
   "voice.speakIn": "बोलने की भाषा",
   "voice.subtitle": "आपका स्वास्थ्य सहायक",
   "voice.close": "सहायक बंद करें",
-  "voice.mode": "डिवाइस पर डेमो मोड",
+  "voice.mode": "डेमो डेटा",
   "voice.stateReady": "माइक दबाएँ और बोलें",
   "voice.stateListening": "सुन रहा हूँ…",
   "voice.stateProcessing": "काम कर रहा हूँ…",

@@ -274,7 +274,7 @@ export const es: Messages = {
   "voice.speakIn": "Hablar en",
   "voice.subtitle": "Su asistente de salud",
   "voice.close": "Cerrar el asistente",
-  "voice.mode": "Modo demo en el dispositivo",
+  "voice.mode": "Datos de demostración",
   "voice.stateReady": "Toque el micrófono y hable",
   "voice.stateListening": "Escuchando…",
   "voice.stateProcessing": "Trabajando en ello…",

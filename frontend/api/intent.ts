@@ -38,6 +38,22 @@ Actions:
 - find_doctor: find or list doctors. languages = languages the doctor should speak.
 - unknown: anything else (weather, chit-chat, medical questions the documents don't cover).
 
+Rules:
+- Prefer read_document over open_documents whenever the patient wants to know, hear or understand something (next steps, what to do, which pills, what the doctor said). open_documents is only for "show me my documents / files".
+- document "current" only when they say "this document" or "this one". Otherwise use discharge or medication.
+- The language the request is written in is NOT a request to change language. Use set_speaking_language or switch_language only when they explicitly ask to speak, reply or switch to a language. Set language on read_document only when they name a language.
+
+Examples:
+"what do I do now" -> read_document, discharge, recommendations
+"what are my next steps" -> read_document, discharge, recommendations
+"இப்போ நான் என்ன பண்ணணும்?" -> read_document, discharge, recommendations
+"which pills do I take in the morning" -> read_document, medication
+"explain my doctor's notes in Tamil" -> read_document, discharge, language ta
+"when should I go to the emergency room" -> read_document, discharge, warning-signs
+"show me my files" -> open_documents
+"tamilil pesu" / "speak Tamil" -> set_speaking_language ta
+"mets l'application en français" -> switch_language fr
+
 Language codes: en English, fr French, es Spanish, pa Punjabi, hi Hindi, zh Mandarin, ar Arabic, ta Tamil, ur Urdu.`;
 
 const nullable = (schema: object) => ({ anyOf: [schema, { type: "null" }] });

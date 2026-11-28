@@ -257,7 +257,7 @@ export const pa: Messages = {
   "voice.speakIn": "ਬੋਲਣ ਦੀ ਭਾਸ਼ਾ",
   "voice.subtitle": "ਤੁਹਾਡਾ ਸਿਹਤ ਸਹਾਇਕ",
   "voice.close": "ਸਹਾਇਕ ਬੰਦ ਕਰੋ",
-  "voice.mode": "ਡਿਵਾਈਸ ’ਤੇ ਡੈਮੋ ਮੋਡ",
+  "voice.mode": "ਡੈਮੋ ਡਾਟਾ",
   "voice.stateReady": "ਮਾਈਕ ਦਬਾਓ ਅਤੇ ਬੋਲੋ",
   "voice.stateListening": "ਸੁਣ ਰਿਹਾ ਹਾਂ…",
   "voice.stateProcessing": "ਕੰਮ ਕਰ ਰਿਹਾ ਹਾਂ…",

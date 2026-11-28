@@ -280,7 +280,7 @@ export const en = {
   "voice.speakIn": "Speak in",
   "voice.subtitle": "Your healthcare assistant",
   "voice.close": "Close assistant",
-  "voice.mode": "On-device demo mode",
+  "voice.mode": "Demo data",
   "voice.stateReady": "Tap the microphone and speak",
   "voice.stateListening": "Listening…",
   "voice.stateProcessing": "Working on it…",

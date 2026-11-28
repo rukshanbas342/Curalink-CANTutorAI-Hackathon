@@ -50,7 +50,7 @@ Actions:
   Set document to the document the section belongs to. Leave section null to read the whole document. language = the language they want it in, if they named one.
 - not_covered: a health or medicine question these sections do not answer (side effects not listed, other drugs, alcohol, diet details, dose changes, symptoms advice). Never guess.
 - next_appointment: when is the next appointment, or appointment status.
-- book_follow_up: book, schedule or request an appointment.
+- book_follow_up: book, schedule or request an appointment. doctor = the doctor's name if they named one (e.g. "Sarah Chen"), else null.
 - find_doctor: find or list doctors. languages = languages the doctor should speak.
 - unknown: anything else (weather, chit-chat).
 
@@ -72,6 +72,7 @@ Examples:
 "explain my doctor's notes in Tamil" -> read_document, discharge, language ta
 "when should I go to the emergency room" -> read_document, discharge, warning-signs
 "show me my files" -> open_documents
+"I want to book an appointment with Sarah Chen" -> book_follow_up, doctor "Sarah Chen"
 "tamilil pesu" / "speak Tamil" -> set_speaking_language ta
 "mets l'application en français" -> switch_language fr
 
@@ -81,13 +82,14 @@ const nullable = (schema: object) => ({ anyOf: [schema, { type: "null" }] });
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["type", "language", "document", "section", "languages", "spoken_language"],
+  required: ["type", "language", "document", "section", "languages", "spoken_language", "doctor"],
   properties: {
     type: { type: "string", enum: INTENTS },
     language: nullable({ type: "string" }),
     document: nullable({ type: "string", enum: DOCUMENTS }),
     section: nullable({ type: "string", enum: SECTIONS }),
     languages: { type: "array", items: { type: "string", enum: LANGUAGES } },
+    doctor: nullable({ type: "string" }),
     spoken_language: {
       type: "string",
       description:
@@ -103,6 +105,7 @@ type Routed = {
   section: string | null;
   languages: string[];
   spoken_language?: string;
+  doctor?: string | null;
 };
 
 const json = (status: number, body: object) =>
@@ -144,6 +147,13 @@ export function toIntent(routed: Routed) {
       return {
         type: "find_doctor",
         languages: (routed.languages ?? []).filter((l) => has(LANGUAGES, l)),
+      };
+    case "book_follow_up":
+      return {
+        type: "book_follow_up",
+        ...(typeof routed.doctor === "string" && routed.doctor.trim()
+          ? { doctor: routed.doctor.trim().slice(0, 80) }
+          : {}),
       };
     default:
       return { type: has(INTENTS, routed.type) ? routed.type : "unknown" };
@@ -196,9 +206,9 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const data = await upstream.json();
     const routed = JSON.parse(data.choices[0].message.content) as Routed;
-    let spoken = /^[a-z]{2,3}$/.test(routed.spoken_language ?? "")
-      ? routed.spoken_language
-      : undefined;
+    // Accept "en", "en-US" or "EN"; anything else is ignored.
+    const code = (routed.spoken_language ?? "").toLowerCase().split(/[-_]/)[0];
+    let spoken = /^[a-z]{2,3}$/.test(code) ? code : undefined;
     // Models often label Cantonese as Mandarin; Cantonese-only words settle it.
     if (spoken === "zh" && /[嘅咗喺係唔冇點呀啲佢乜嘢哋]/.test(text)) spoken = "yue";
     const intent = toIntent(routed);

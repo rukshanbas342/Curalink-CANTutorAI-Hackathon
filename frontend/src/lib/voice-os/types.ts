@@ -31,7 +31,7 @@ export type VoiceIntent =
       section?: string;
     }
   | { type: "next_appointment" }
-  | { type: "book_follow_up" }
+  | { type: "book_follow_up"; /** Doctor the patient named, if any. */ doctor?: string }
   | { type: "find_doctor"; languages: string[] }
   /** A health question the patient's documents don't answer: never guessed. */
   | { type: "not_covered" }

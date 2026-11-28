@@ -366,6 +366,20 @@ const WORDS = {
   ],
 };
 
+/** "Sarah Chen" / "Dr. Lee": the doctor named in the request, for booking with them. */
+const DOCTOR_NAMES = [
+  "sarah chen",
+  "chen",
+  "james wilson",
+  "wilson",
+  "priya sharma",
+  "sharma",
+  "michael lee",
+  "lee",
+];
+const namedDoctor = (utterance: string) =>
+  DOCTOR_NAMES.find((n) => new RegExp(`\\b${n}\\b`, "i").test(utterance));
+
 export function parseIntent(utterance: string): VoiceIntent {
   const t = ` ${normalize(utterance)} `;
   const languages = languagesMentioned(utterance);
@@ -415,7 +429,7 @@ export function parseIntent(utterance: string): VoiceIntent {
       hasWord(t, WORDS.doctor) ||
       /follow|suivi|seguimiento|ਫਾਲੋ|फ़ॉलो|फॉलो|பின்தொடர்/.test(t))
   )
-    return { type: "book_follow_up" };
+    return { type: "book_follow_up", doctor: namedDoctor(utterance) };
   if (has(t, WORDS.appointment)) return { type: "next_appointment" };
 
   // Documents. Medication beats discharge ("read my medication instructions").

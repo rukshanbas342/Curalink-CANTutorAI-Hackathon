@@ -17,7 +17,7 @@ import {
 } from "../../i18n/voiceLanguages";
 import { formatList, languageName, type InterfaceLanguage } from "../../i18n/languages";
 import { formatAppointment, nextAppointment, type Appointment } from "../../lib/appointmentService";
-import { directory, searchDoctors } from "../../lib/doctorDirectory";
+import { directory, findDoctorByName, searchDoctors } from "../../lib/doctorDirectory";
 import { latestDocument, type DocumentService } from "../../lib/documentService";
 import type { VoiceAction, VoiceIntent, VoiceReply } from "../../lib/voice-os/types";
 import { statusLabel } from "./labels";
@@ -38,6 +38,8 @@ export type PatientVoiceApi = {
   /** Id of the document open in the reader, if any. */
   currentDocumentId?: string;
   setSpokenLanguages: (codes: string[]) => void;
+  /** Open a doctor's available times. The patient still picks a time and confirms. */
+  openBooking: (doctorId: string) => void;
   appointments: Appointment[];
   documents: DocumentService;
   /** Close the assistant (focus returns to the Voice OS button). */
@@ -62,6 +64,7 @@ export function createVoiceExecutor(api: PatientVoiceApi) {
           openDocument: noop,
           closeDocument: noop,
           setSpokenLanguages: noop,
+          openBooking: noop,
         }
       : api;
     let lang = language ?? api.speaking;
@@ -207,12 +210,19 @@ export function createVoiceExecutor(api: PatientVoiceApi) {
         );
       }
 
-      case "book_follow_up":
+      case "book_follow_up": {
         // Opens the flow only. The patient chooses a slot and presses Confirm themselves.
         fx.navigate("appointments", "find");
+        const doctor = findDoctorByName(intent.doctor);
+        if (doctor) {
+          fx.openBooking(doctor.id);
+          if (!quiet) api.close();
+          return reply(t()("voice.replyBookDoctor", { doctor: doctor.name }));
+        }
         return reply(t()("voice.replyBook"), [
           action("find", t()("voice.actionFindDoctor"), () => api.navigate("appointments", "find")),
         ]);
+      }
 
       case "find_doctor": {
         if (intent.languages.length) fx.setSpokenLanguages(intent.languages);

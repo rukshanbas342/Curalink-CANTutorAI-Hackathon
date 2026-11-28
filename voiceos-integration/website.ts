@@ -152,7 +152,7 @@ export async function askCuraLink(request: string, language?: SiteLanguage, from
       return {
         ...base,
         title: 'Book a follow-up',
-        opened: open({ view: 'appointments', tab: 'mine' }),
+        opened: open({ view: 'appointments', tab: intent.doctor ? 'find' : 'mine', doctor: intent.doctor }),
         agent_rules: 'Call list_appointment_slots to offer times, then request_appointment once the patient picks one.',
       }
     case 'next_appointment':

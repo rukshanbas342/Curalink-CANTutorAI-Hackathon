@@ -24,7 +24,7 @@ import {
   type AppointmentService,
 } from "../../lib/appointmentService";
 import { useDemoAccount } from "../../lib/demoAccount";
-import type { DirectoryDoctor } from "../../lib/doctorDirectory";
+import { findDoctorByName, type DirectoryDoctor } from "../../lib/doctorDirectory";
 import { demoDocumentService, type DocumentService } from "../../lib/documentService";
 import { useAccessibilitySettings } from "../../lib/accessibilitySettings";
 import { usePersistentState } from "../../lib/usePersistentState";
@@ -123,6 +123,10 @@ function PatientApp({
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [appointmentsError, setAppointmentsError] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
+  const [bookingRequest, setBookingRequest] = useState<{ doctorId: string; nonce: number } | null>(
+    null,
+  );
+  const openBooking = (doctorId: string) => setBookingRequest({ doctorId, nonce: Date.now() });
   // Language spoken with the assistant. null = same as the interface.
   const [spokenChoice, setSpokenChoice] = useState<VoiceLanguage | null>(null);
   // Without an explicit choice, the assistant answers in the language the patient last spoke.
@@ -194,6 +198,7 @@ function PatientApp({
         closeDocument: () => setDocumentRequest(null),
         currentDocumentId: view === "documents" ? documentRequest?.id : undefined,
         setSpokenLanguages,
+        openBooking,
         appointments,
         documents: documentService,
         close: () => setVoiceOpen(false),
@@ -248,7 +253,12 @@ function PatientApp({
       setVoiceOSDocument(request);
     } else if (view === "documents") navigate("documents");
     else if (view === "appointments")
-      navigate("appointments", p.get("tab") === "find" ? "find" : "mine");
+      navigate("appointments", p.get("tab") === "find" || p.get("doctor") ? "find" : "mine");
+    const named = findDoctorByName(p.get("doctor") ?? undefined);
+    if (named) {
+      openBooking(named.id);
+      setVoiceOpen(false);
+    }
     setVoiceOSRequest(p.get("q") ?? "");
     if (view === "documents") setVoiceOpen(false); // let the patient follow the text
   };
@@ -447,6 +457,7 @@ function PatientApp({
             onFiltersChange={setFilters}
             loadError={appointmentsError}
             onRefresh={refreshAppointments}
+            bookingRequest={bookingRequest}
             account={
               demoAccount.available
                 ? {

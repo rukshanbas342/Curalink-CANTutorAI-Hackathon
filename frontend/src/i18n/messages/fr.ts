@@ -326,6 +326,8 @@ export const fr: Messages = {
   "voice.replyNoDoctors":
     "Aucun médecin de l’annuaire ne parle encore {languages}. J’ai gardé le filtre pour que vous puissiez le modifier.",
   "voice.replySwitched": "C’est fait. CuraLink est maintenant en français.",
+  "voice.replyBookDoctor":
+    "Voici les disponibilités de {doctor}. Choisissez une heure, vérifiez les détails, puis confirmez. Rien n’est réservé avant votre confirmation.",
   "voice.replyAnswer": "Extrait de votre {document} : « {section} ».",
   "voice.replyNotCovered":
     "Vos documents ne répondent pas à cette question, je ne vais donc pas deviner. Demandez à votre pharmacien ou à votre équipe soignante. En cas d’urgence, appelez le 911.",

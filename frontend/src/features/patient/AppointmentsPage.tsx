@@ -1,6 +1,6 @@
 // Appointments: my requests, doctor search (name / specialty / language), and saved doctors.
 // Replaces the old FindCare screen and the standalone "Doctors" navigation item.
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { AppointmentConfirmation } from "../../components/appointments/AppointmentConfirmation";
 import { DemoSignIn } from "../../components/auth/DemoSignIn";
 import { DoctorCard } from "../../components/doctors/DoctorCard";
@@ -58,6 +58,7 @@ export function AppointmentsPage({
   account,
   loadError = false,
   onRefresh,
+  bookingRequest,
 }: {
   tab: AppointmentTab;
   onTabChange: (tab: AppointmentTab) => void;
@@ -74,11 +75,17 @@ export function AppointmentsPage({
   account?: AppointmentsAccount;
   loadError?: boolean;
   onRefresh?: () => void;
+  /** Open this doctor's available times (e.g. "book with Sarah Chen" by voice). */
+  bookingRequest?: { doctorId: string; nonce: number } | null;
 }) {
   const { t, language, locale, nameOf } = useI18n();
   const [booking, setBooking] = useState<{ doctor: DirectoryDoctor; replacing?: string } | null>(
     null,
   );
+  useEffect(() => {
+    const doctor = bookingRequest && directory.find((d) => d.id === bookingRequest.doctorId);
+    if (doctor) setBooking({ doctor });
+  }, [bookingRequest?.nonce]);
 
   const list = (codes: string[]) => formatList(codes.map(nameOf), locale);
   const results = searchDoctors(

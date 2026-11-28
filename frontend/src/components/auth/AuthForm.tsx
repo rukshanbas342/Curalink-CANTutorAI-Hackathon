@@ -2,7 +2,7 @@
 // The selected portal is the expectedRole on sign-in and the requested role on registration,
 // so there is no separate role radio group. Submission goes to the callbacks; the server-side
 // checks live in lib/auth.ts and the database.
-import { useId, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import type {
   AppRole,
   AuthError,
@@ -72,6 +72,8 @@ export function AuthForm({
   const ids = { name: useId(), email: useId(), password: useId(), error: useId() };
   const [values, setValues] = useState({ fullName: "", email: "", password: "" });
   const [pending, setPending] = useState(false);
+  // Lock synchronously: React state alone does not guard submissions before the next render.
+  const submitting = useRef(false);
   const [error, setError] = useState<AuthError | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -93,7 +95,8 @@ export function AuthForm({
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (pending) return;
+    if (submitting.current) return;
+    submitting.current = true;
     setPending(true);
     setError(null);
     setSuccess(null);
@@ -122,6 +125,7 @@ export function AuthForm({
     } catch {
       setError({ code: "unknown", message: "Something went wrong. Please try again." });
     } finally {
+      submitting.current = false;
       setPending(false);
       setValues((v) => ({ ...v, password: "" }));
     }

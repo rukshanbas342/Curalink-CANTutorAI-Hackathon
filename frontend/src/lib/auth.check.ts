@@ -3,7 +3,7 @@ import { createAuthService } from "./auth.ts";
 type Profile = { id: string; full_name: string; role: string; account_status: string };
 function fake(
   profiles: Record<string, Profile>,
-  opts: { signInError?: any; signUpSession?: boolean } = {},
+  opts: { signInError?: any; signUpError?: any; signUpSession?: boolean } = {},
 ) {
   const log: any[] = [];
   let session: any = null;
@@ -18,6 +18,7 @@ function fake(
       },
       async signUp(c: any) {
         log.push(["signUp", c]);
+        if (opts.signUpError) return { data: {}, error: opts.signUpError };
         const id = c.email.split("@")[0];
         const doctor = c.options.data.requested_portal === "doctor";
         profiles[id] = {
@@ -255,5 +256,30 @@ f = fake(P());
 const svc = createAuthService(f.client);
 await svc.signIn({ email: "pend@x.io", password: "pw", expectedRole: "doctor" });
 t("reload after rejected login has no session", (await svc.currentAccount()) === null);
+// Email quota errors must not blame the user or encourage immediate retries.
+for (const [serverError, expectedCode] of [
+  [{ code: "over_email_send_rate_limit", status: 429 }, "email-rate-limited"],
+  [{ code: "over_request_rate_limit", status: 429 }, "rate-limited"],
+  [{ status: 429 }, "rate-limited"],
+] as const) {
+  f = fake({}, { signUpError: { ...serverError, message: "RAW" } });
+  r = await createAuthService(f.client).register({
+    fullName: "Test Patient",
+    email: "test@example.com",
+    password: "longenough",
+    role: "patient",
+  });
+  t(
+    `registration ${"code" in serverError ? serverError.code : "HTTP 429"} → ${expectedCode}`,
+    !r.ok && r.error.code === expectedCode && !r.error.message.includes("RAW"),
+  );
+  t("failed registration is sent once without automatic retries", f.log.length === 1);
+  if (expectedCode === "email-rate-limited")
+    t(
+      "email quota message explains delivery limit",
+      r.error.message.includes("email sending limit") &&
+        !r.error.message.includes("Too many attempts"),
+    );
+}
 console.log(fails ? `${fails} failed` : "all passed");
 if (fails) process.exitCode = 1;

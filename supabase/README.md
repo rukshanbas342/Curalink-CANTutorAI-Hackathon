@@ -34,12 +34,26 @@ cp seed.env.example .env.seed   # fill in SUPABASE_SECRET_KEY and DEMO_PASSWORD 
 npx pnpm@10.34.3 seed:demo
 ```
 
+## Reset the demo before presenting
+
+```bash
+cd supabase && npx pnpm@10.34.3 seed:demo
+```
+
+This uses the secret key and demo password from your git-ignored `supabase/.env.seed`. It:
+
+- **Deletes every appointment request** from Margaret and Alex, including ones made through VoiceOS, and clears their review items and check-ins.
+- **Recalculates the two slot dates** (10:30 four days out and 14:00 five days out, Toronto time), so both are free again.
+- Keeps the team-approved Tamil translations approved and French as draft (migration `20261128200000`). Apply that migration to the hosted project first, or the reset sets Tamil back to draft.
+
+Then sign out of the website so the demo starts signed out.
+
 ## Demo data (fictional)
 
 - Patients: Margaret Wilson (Tamil) and Alex Tremblay (French, for access testing). Clinician: Dr. Sarah Chen, Maple Health Family Medicine Clinic.
 - Margaret's discharge document has follow-up, medication and warning-sign sections. The follow-up section points to Dr. Chen through Margaret's care assignment.
 - Two slots with Dr. Chen (10:30 four days out and 14:00 five days out, Toronto time), and two medication doses tomorrow morning.
-- Content comes from `voiceos-integration/followup.ts`. French and Tamil are **draft** there, so they are seeded as `draft`. Patients see English until Dr. Chen (or the content owner) sets `review_status = 'approved'`. Replace them with Seyon's reviewed text when it is ready.
+- Content comes from `voiceos-integration/followup.ts`. The team approved the Tamil follow-up and medication text, so it is seeded as `approved` (reviewed by Dr. Chen). French is still `draft`: patients see English for it until Dr. Chen (or the content owner) sets `review_status = 'approved'`.
 - Re-running `seed:demo` resets the two demo patients and the two demo slots to the starting state. Dr. Chen's other slots and other patients are left alone.
 
 ## Keys

@@ -130,6 +130,15 @@ try {
     const r = await db.query("select count(*)::int n from public.appointment_slots");
     assert(r.rows[0].n === 2, `expected 2 slots after re-seed, got ${r.rows[0].n}`);
   });
+  await test("seed_demo keeps the team-approved Tamil and leaves French as draft", async () => {
+    const r = await db.query(
+      `select s.kind, t.language, t.review_status, t.reviewed_by, t.reviewed_at is not null as stamped
+         from public.section_translations t join public.document_sections s on s.id = t.section_id
+        where s.document_id = $1 order by s.position, t.language`, [seed.documentId]);
+    const got = r.rows.map((x) => `${x.kind}:${x.language}:${x.review_status}`).join(",");
+    assert(got === "follow-up:fr:draft,follow-up:ta:approved,medication:fr:draft,medication:ta:approved", got);
+    assert(r.rows.filter((x) => x.language === "ta").every((x) => x.reviewed_by === chen && x.stamped), "Tamil reviewer not recorded");
+  });
   await test("seed_demo is not callable by patients", () =>
     expectError(as(db, margaret, "select public.seed_demo($1, $2, $3)", [margaret, chen, alex]), /permission denied/));
   // A second clinician with no assignment to Margaret or Alex.
@@ -144,7 +153,9 @@ try {
     assert(doc.patientName === "Margaret Wilson", "wrong patient");
     assert(doc.sections.length === 3, "expected 3 sections");
     assert(doc.sections[0].kind === "follow-up" && doc.sections[0].clinicianId === chen, "follow-up not linked to Dr. Chen");
-    assert(!doc.sections[0].body.ta, "draft Tamil translation must not be shown to the patient");
+    assert(doc.sections[0].body.ta && doc.sections[1].body.ta, "approved Tamil (follow-up, medicines) should be shown");
+    assert(!doc.sections[0].body.fr && !doc.sections[1].body.fr, "draft French must not be shown to the patient");
+    assert(!doc.sections[2].body.ta, "warning signs stay English-only");
     assert(doc.clinicians[0].name === "Dr. Sarah Chen", "clinician name missing");
   });
   await test("Alex cannot open Margaret's document", () =>
@@ -261,11 +272,11 @@ try {
     const t = await as(db, chen, "select count(*)::int n from public.section_translations");
     assert(t.rows[0].n >= 4, "clinician should see drafts to review them");
   });
-  await test("Dr. Chen approves the Tamil follow-up translation; Margaret then sees it", async () => {
-    await as(db, chen, "update public.section_translations set review_status = 'approved' where section_id = $1 and language = 'ta'", [section]);
+  await test("Dr. Chen approves the French follow-up translation; Margaret then sees it", async () => {
+    await as(db, chen, "update public.section_translations set review_status = 'approved' where section_id = $1 and language = 'fr'", [section]);
     const doc = await rpc(db, margaret, "get_discharge_document", { p_document_id: seed.documentId });
-    assert(doc.sections[0].body.ta && doc.sections[0].title.ta, "approved Tamil not shown");
-    const r = await db.query("select reviewed_by from public.section_translations where section_id = $1 and language = 'ta'", [section]);
+    assert(doc.sections[0].body.fr && doc.sections[0].title.fr, "approved French not shown");
+    const r = await db.query("select reviewed_by from public.section_translations where section_id = $1 and language = 'fr'", [section]);
     assert(r.rows[0].reviewed_by === chen, "reviewer not recorded");
   });
   await test("Dr. Chen confirms: confirmed, slot booked, review resolved; repeat is safe", async () => {

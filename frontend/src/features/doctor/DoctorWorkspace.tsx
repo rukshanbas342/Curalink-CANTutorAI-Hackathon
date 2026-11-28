@@ -8,6 +8,7 @@ import { button } from "../../components/ui";
 import { initialPatients } from "../../data/patients";
 import { callScript } from "../../data/scripts";
 import type { Patient, Role } from "../../types";
+import { AppointmentRequests } from "./AppointmentRequests";
 import { FollowUpCalls } from "./FollowUpCalls";
 import { ImpactView } from "./ImpactView";
 import { ImplementationView } from "./ImplementationView";
@@ -215,6 +216,7 @@ export function DoctorWorkspace({
 
           {view === "Overview" && (
             <>
+              <AppointmentRequests />
               {logs.length > 0 && (
                 <section className="rounded-xl border border-[#e6e9e7] bg-white p-5 mb-6">
                   <h2 className="font-semibold flex gap-2 items-center">

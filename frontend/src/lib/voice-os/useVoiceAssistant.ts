@@ -1,7 +1,7 @@
 // Voice OS state machine. Connects speech recognition → transcript review → adapter.interpret()
 // → execute(intent) → reply (shown and optionally read aloud). No UI here.
 //
-//   ready ──start──▶ listening ──heard──▶ transcript ──continue──▶ processing ──▶ response
+//   ready ──start──▶ listening ──heard──▶ processing ──▶ response   (heard text is sent at once)
 //     ▲                 │ error                         (edit)                     │
 //     └──── retry ◀─── error / permission-denied / unsupported ◀────────────────────┘
 //
@@ -78,11 +78,11 @@ export function useVoiceAssistant({
           : "error",
     );
   }, []);
+  // Act on what was heard straight away; it appears in the conversation as "You: …", and the
+  // patient can simply say it again if it was misheard.
+  const submitRef = useRef<(text: string) => void>(() => {});
   const recognition = useSpeechRecognition({
-    onFinal: (heard) => {
-      setTranscript(heard);
-      setState("transcript");
-    },
+    onFinal: (heard) => submitRef.current(heard),
     onError,
   });
 
@@ -114,6 +114,8 @@ export function useVoiceAssistant({
     },
     [adapter, context, execute, playback, speak, speakReplies],
   );
+
+  submitRef.current = (text) => void submit(text);
 
   const startListening = useCallback(() => {
     playback.stop();

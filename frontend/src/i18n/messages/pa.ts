@@ -254,6 +254,7 @@ export const pa: Messages = {
 
   "voice.open": "CuraLink ਨੂੰ ਪੁੱਛੋ",
   "voice.title": "CuraLink",
+  "voice.viaVoiceOS": "VoiceOS ਰਾਹੀਂ ਖੋਲ੍ਹਿਆ",
   "voice.speakIn": "ਬੋਲਣ ਦੀ ਭਾਸ਼ਾ",
   "voice.subtitle": "ਤੁਹਾਡਾ ਸਿਹਤ ਸਹਾਇਕ",
   "voice.close": "ਸਹਾਇਕ ਬੰਦ ਕਰੋ",

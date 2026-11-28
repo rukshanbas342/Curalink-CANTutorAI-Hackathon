@@ -254,6 +254,7 @@ export const hi: Messages = {
 
   "voice.open": "CuraLink से पूछें",
   "voice.title": "CuraLink",
+  "voice.viaVoiceOS": "VoiceOS से खोला गया",
   "voice.speakIn": "बोलने की भाषा",
   "voice.subtitle": "आपका स्वास्थ्य सहायक",
   "voice.close": "सहायक बंद करें",

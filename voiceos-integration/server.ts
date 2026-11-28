@@ -10,6 +10,7 @@ import { confirmAction, loadLocalKeys } from './runtime'
 import { usingSupabase } from './backend'
 import { listSupabaseSlots, requestSupabaseSlot } from './booking'
 import { notConfirmed, reply } from './reply'
+import { askCuraLink, SITE_LANGUAGES } from './website'
 
 loadLocalKeys()
 
@@ -292,6 +293,31 @@ server.registerTool(
         },
       ],
     )
+  },
+)
+
+server.registerTool(
+  'ask_curalink',
+  {
+    ...meta('ask_curalink'),
+    inputSchema: describe('ask_curalink', {
+      request: z.string().trim().min(1).max(500),
+      language: z.enum(SITE_LANGUAGES).optional(),
+    }),
+  },
+  async ({ request, language }) => {
+    const { title, ...result } = await askCuraLink(request, language)
+    return reply(result, [
+      { type: 'header', title: title.slice(0, 60), icon: 'voice', trailing: 'CuraLink' },
+      {
+        type: 'badges',
+        items: [
+          { text: result.understood_by === 'openai' ? 'Understood by OpenAI' : 'Keyword match', tone: 'neutral' },
+          ...(result.opened ? [{ text: 'Opened on website', tone: 'good' }] : []),
+          ...(result.audio && result.audio !== 'none' ? [{ text: 'Reading aloud', tone: 'good' }] : []),
+        ],
+      },
+    ])
   },
 )
 

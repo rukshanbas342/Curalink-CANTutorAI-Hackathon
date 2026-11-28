@@ -4,6 +4,7 @@
 // The props are unchanged from before, so src/App.tsx needs no edits to use this version.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LanguageSelector } from "../../components/accessibility/LanguageSelector";
+import { Icon } from "../../components/Icon";
 import { CuraLinkLogo } from "../../components/CuraLinkLogo";
 import { RoleSwitch } from "../../components/RoleSwitch";
 import { VoiceAssistant } from "../../components/voice-os/VoiceAssistant";
@@ -26,6 +27,7 @@ import { demoDocumentService, type DocumentService } from "../../lib/documentSer
 import { usePersistentState } from "../../lib/usePersistentState";
 import {
   VOICE_LANGUAGES,
+  isVoiceLanguage,
   translateVoice,
   voiceLanguageName,
   voiceLocale,
@@ -194,6 +196,33 @@ function PatientApp({
     recognitionLocale: voiceLocale(speaking),
     execute,
   });
+  // Opened by the VoiceOS app (voiceos-integration/website.ts): go where it asked, label it,
+  // then clean the address bar. VoiceOS reads aloud itself; browsers block sound in a new tab.
+  const [voiceOSRequest, setVoiceOSRequest] = useState<string | null>(null);
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get("voiceos") !== "1") return;
+    const ui = p.get("ui");
+    if (ui && isInterfaceLanguage(ui)) changeLanguage(ui);
+    const speak = p.get("speak");
+    if (speak && isVoiceLanguage(speak)) setSpokenChoice(speak);
+    const langs = p.get("langs");
+    if (langs) setSpokenLanguages(langs.split(",").filter(Boolean));
+    const view = p.get("view");
+    const doc = p.get("doc");
+    if (view === "documents" && doc)
+      openDocument({
+        id: doc,
+        language: p.get("lang") || language,
+        section: p.get("section") || undefined,
+      });
+    else if (view === "documents") navigate("documents");
+    else if (view === "appointments")
+      navigate("appointments", p.get("tab") === "find" ? "find" : "mine");
+    setVoiceOSRequest(p.get("q") ?? "");
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
+
   // Changing the spoken language re-translates the conversation so far.
   useEffect(() => assistant.retranslate(speaking), [speaking]);
   const closeVoice = () => {
@@ -271,6 +300,26 @@ function PatientApp({
         tabIndex={-1}
         className="max-w-5xl mx-auto px-4 py-5 md:p-6 pb-28 outline-none"
       >
+        {voiceOSRequest !== null && (
+          <div
+            role="status"
+            className="mb-4 flex items-start gap-3 rounded-2xl border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900"
+          >
+            <Icon name="voice" />
+            <p className="flex-1">
+              <span className="font-semibold">{t("voice.viaVoiceOS")}</span>
+              {voiceOSRequest && <> · “{voiceOSRequest}”</>}
+            </p>
+            <button
+              type="button"
+              onClick={() => setVoiceOSRequest(null)}
+              aria-label={t("voice.close")}
+              className="rounded-lg px-2 hover:bg-teal-100"
+            >
+              <Icon name="close" />
+            </button>
+          </div>
+        )}
         <h1 className="text-2xl font-semibold tracking-tight mb-4">
           {t("app.greeting", { name: "Margaret" })}
           <span className="text-teal-700">.</span>

@@ -37,7 +37,7 @@ export const fr: Messages = {
   "home.checkinStart": "Faire le suivi",
   "home.checkinAgain": "Refaire le suivi",
   "home.checkinMeta": "Lecture à voix haute disponible · 2 minutes",
-  "home.voiceTitle": "Demandez à CuraLink Voice OS",
+  "home.voiceTitle": "Demandez à CuraLink",
   "home.voiceText":
     "Dites « Explique mes consignes de sortie » ou « Trouve un médecin qui parle pendjabi ».",
   "home.voiceCta": "Commencer à parler",
@@ -250,10 +250,10 @@ export const fr: Messages = {
   "reader.translationMissing":
     "Cette traduction n’est pas encore disponible. Affichage de l’original anglais.",
 
-  "voice.open": "Ouvrir CuraLink Voice OS",
-  "voice.title": "CuraLink Voice OS",
+  "voice.open": "Demandez à CuraLink",
+  "voice.title": "CuraLink",
   "voice.subtitle": "Votre assistant santé",
-  "voice.close": "Fermer Voice OS",
+  "voice.close": "Fermer l’assistant",
   "voice.mode": "Mode démo sur l’appareil",
   "voice.stateReady": "Touchez le micro et parlez",
   "voice.stateListening": "À l’écoute…",

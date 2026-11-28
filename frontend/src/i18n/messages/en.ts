@@ -40,7 +40,7 @@ export const en = {
   "home.checkinStart": "Complete check-in",
   "home.checkinAgain": "Check in again",
   "home.checkinMeta": "Read-aloud available · 2 minutes",
-  "home.voiceTitle": "Ask CuraLink Voice OS",
+  "home.voiceTitle": "Ask CuraLink",
   "home.voiceText":
     "Say “Explain my discharge instructions” or “Find a doctor who speaks Punjabi”.",
   "home.voiceCta": "Start talking",
@@ -254,10 +254,10 @@ export const en = {
     "This translation is not available yet. Showing the English original.",
 
   // Voice OS
-  "voice.open": "Open CuraLink Voice OS",
-  "voice.title": "CuraLink Voice OS",
+  "voice.open": "Ask CuraLink",
+  "voice.title": "CuraLink",
   "voice.subtitle": "Your healthcare assistant",
-  "voice.close": "Close Voice OS",
+  "voice.close": "Close assistant",
   "voice.mode": "On-device demo mode",
   "voice.stateReady": "Tap the microphone and speak",
   "voice.stateListening": "Listening…",

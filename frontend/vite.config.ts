@@ -1,4 +1,4 @@
-import { defineConfig, type HtmlTagDescriptor, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type HtmlTagDescriptor, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
@@ -26,6 +26,7 @@ react(),
       figmaReactRefreshBoundaryFallback(),
       figmaMakeKitPlugin({ storiesGlob: '/src/**/*.stories.{ts,tsx,js,jsx}' }),
       figmaLinkedPackageSourcemaps(),
+      curalinkDevApi(),
     ],
     resolve: {
       alias: {
@@ -446,6 +447,42 @@ function figmaLinkedPackageSourcemaps(): Plugin {
       })
       delete map.sourceRoot
       return { code: code.replace(sourceMappingUrl, ''), map }
+    },
+  }
+}
+
+/**
+ * CuraLink: runs Vercel Functions from /api during `vite dev`, so the voice assistant can use
+ * ElevenLabs locally. Server-side secrets (ELEVENLABS_API_KEY, ELEVENLABS_VOICE_ID) are read from
+ * .env.local on each request and are never sent to the browser (no VITE_ prefix). Dev only.
+ */
+function curalinkDevApi(): Plugin {
+  const SERVER_ENV = ['ELEVENLABS_API_KEY', 'ELEVENLABS_VOICE_ID']
+  return {
+    name: 'curalink-dev-api',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/api/tts', async (req, res, next) => {
+        if (req.method !== 'POST') return next()
+        try {
+          const env = loadEnv(server.config.mode, server.config.root, '')
+          for (const name of SERVER_ENV) process.env[name] = env[name] ?? ''
+          const chunks: Buffer[] = []
+          for await (const chunk of req) chunks.push(chunk as Buffer)
+          const headers = new Headers()
+          for (const [key, value] of Object.entries(req.headers))
+            if (typeof value === 'string') headers.set(key, value)
+          const mod = await server.ssrLoadModule('/api/tts.ts')
+          const response: Response = await mod.POST(
+            new Request(`http://${req.headers.host}/api/tts`, { method: 'POST', headers, body: Buffer.concat(chunks) }),
+          )
+          res.statusCode = response.status
+          response.headers.forEach((value, key) => res.setHeader(key, value))
+          res.end(Buffer.from(await response.arrayBuffer()))
+        } catch (error) {
+          next(error as Error)
+        }
+      })
     },
   }
 }

@@ -19,6 +19,7 @@ import { formatList, languageName, type InterfaceLanguage } from "../../i18n/lan
 import { formatAppointment, nextAppointment, type Appointment } from "../../lib/appointmentService";
 import { directory, findDoctorByName, searchDoctors } from "../../lib/doctorDirectory";
 import { latestDocument, type DocumentService } from "../../lib/documentService";
+import type { CheckinState } from "../../lib/voice-os/checkin";
 import type { VoiceAction, VoiceIntent, VoiceReply } from "../../lib/voice-os/types";
 import { statusLabel } from "./labels";
 import type { AppointmentTab, DocumentRequest, PatientView } from "./navigation";
@@ -42,6 +43,13 @@ export type PatientVoiceApi = {
   openBooking: (doctorId: string) => void;
   appointments: Appointment[];
   documents: DocumentService;
+  /** The voice check-in in progress, if any. */
+  checkin: { get: () => CheckinState | null; set: (state: CheckinState | null) => void };
+  /** Morning medicine already recorded today. */
+  taken: boolean;
+  onMedication: () => void;
+  onCheckIn: (concern: boolean) => void;
+  onSubmitted: () => void;
   /** Close the assistant (focus returns to the Voice OS button). */
   close: () => void;
 };
@@ -98,6 +106,74 @@ export function createVoiceExecutor(api: PatientVoiceApi) {
       );
 
     switch (intent.type) {
+      case "start_checkin":
+        if (!quiet) api.checkin.set({ step: "consent" });
+        return reply(t()("voice.checkinStart"));
+
+      case "checkin_answer": {
+        const state = api.checkin.get();
+        if (!state) return reply(t()("voice.replyUnknown"));
+        const set = (next: CheckinState | null) => !quiet && api.checkin.set(next);
+        const notSaved = () => {
+          set(null);
+          return reply(t()("voice.checkinNotSaved"));
+        };
+        const answer = intent.answer;
+        const breathingQuestion = t()("voice.checkinBreathing");
+        if (answer === "cancel") return notSaved();
+        if (state.step === "consent") {
+          if (answer === "yes") {
+            set({ step: "medicine" });
+            return reply(t()("voice.checkinMedicine"));
+          }
+          if (answer === "no") return notSaved();
+        } else if (state.step === "medicine") {
+          if (answer === "yes") {
+            set({ step: "breathing", medicine: "took" });
+            return reply(breathingQuestion);
+          }
+          if (answer === "no" || answer === "unsure") {
+            set({ step: "breathing", medicine: "missed" });
+            return reply(`${t()("voice.checkinMissedNote")} ${breathingQuestion}`);
+          }
+        } else if (state.step === "breathing") {
+          if (answer === "same" || answer === "worse") {
+            const next: CheckinState = { ...state, step: "confirm", breathing: answer };
+            set(next);
+            return reply(
+              t()("voice.checkinConfirm", {
+                medicine: t()(next.medicine === "took" ? "checkin.took" : "checkin.missed"),
+                breathing: t()(answer === "worse" ? "checkin.worse" : "checkin.same"),
+              }),
+            );
+          }
+        } else if (state.step === "confirm") {
+          if (answer === "yes") {
+            if (!quiet) {
+              if (state.medicine === "took" && !api.taken) api.onMedication();
+              api.onCheckIn(state.breathing === "worse");
+              api.onSubmitted();
+            }
+            set(null);
+            return state.breathing === "worse"
+              ? reply(`${t()("checkin.flagged")} ${t()("checkin.emergency")}`, [], "urgent")
+              : reply(t()("checkin.complete"));
+          }
+          if (answer === "no") return notSaved();
+        }
+        // Not understood: ask the same question again.
+        const again = {
+          consent: t()("voice.checkinStart"),
+          medicine: t()("voice.checkinMedicine"),
+          breathing: breathingQuestion,
+          confirm: t()("voice.checkinConfirm", {
+            medicine: t()(state.medicine === "took" ? "checkin.took" : "checkin.missed"),
+            breathing: t()(state.breathing === "worse" ? "checkin.worse" : "checkin.same"),
+          }),
+        }[state.step];
+        return reply(`${t()("voice.checkinRepeat")} ${again}`);
+      }
+
       case "emergency":
         return reply(t()("voice.replyEmergency"), [], "urgent");
 
@@ -273,7 +349,9 @@ export function createVoiceExecutor(api: PatientVoiceApi) {
     hasPreparedReplies(reply.language) ? reply : translateReply(reply);
 
   const withRetranslate = (intent: VoiceIntent, reply: VoiceReply): VoiceReply =>
-    intent.type === "switch_language"
+    intent.type === "switch_language" ||
+    intent.type === "start_checkin" ||
+    intent.type === "checkin_answer"
       ? reply
       : {
           ...reply,

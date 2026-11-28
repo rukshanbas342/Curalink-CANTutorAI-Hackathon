@@ -39,6 +39,8 @@ import { supabase } from "../../lib/supabase";
 import { createSupabaseAppointmentService } from "../../lib/supabaseAppointmentService";
 import { stopVoiceOS, subscribeVoiceOS } from "../../lib/voice-os/bridge";
 import { connectedVoiceOS, handledByVoiceOS, spokenLanguageOf } from "../../lib/voice-os/connected";
+import { classifyAnswer, type CheckinState } from "../../lib/voice-os/checkin";
+import { parseIntent } from "../../lib/voice-os/intents";
 import type { VoiceOSAdapter } from "../../lib/voice-os/types";
 import { useVoiceAssistant } from "../../lib/voice-os/useVoiceAssistant";
 import type { Role } from "../../types";
@@ -187,6 +189,28 @@ function PatientApp({
     setAnnouncement(translate(code)("lang.changed"));
   };
 
+  // During a voice check-in, what the patient says answers the current question (emergencies
+  // still come first); otherwise requests go to the normal assistant.
+  const checkinRef = useRef<CheckinState | null>(null);
+  const checkinAwareVoiceOS = useMemo<VoiceOSAdapter>(
+    () => ({
+      mode: voiceOS.mode,
+      async interpret(utterance, context) {
+        const state = checkinRef.current;
+        if (!state) return voiceOS.interpret(utterance, context);
+        if (parseIntent(utterance).type === "emergency") {
+          checkinRef.current = null;
+          return { type: "emergency" };
+        }
+        const answer = await classifyAnswer(
+          utterance,
+          state.step === "breathing" ? "breathing" : "yes_no",
+        );
+        return { type: "checkin_answer", answer };
+      },
+    }),
+    [voiceOS],
+  );
   const execute = useMemo(
     () =>
       createVoiceExecutor({
@@ -200,19 +224,29 @@ function PatientApp({
         currentDocumentId: view === "documents" ? documentRequest?.id : undefined,
         setSpokenLanguages,
         openBooking,
+        checkin: {
+          get: () => checkinRef.current,
+          set: (state) => {
+            checkinRef.current = state;
+          },
+        },
+        taken,
+        onMedication,
+        onCheckIn,
+        onSubmitted: () => setSubmitted(true),
         appointments,
         documents: documentService,
         close: () => setVoiceOpen(false),
       }),
     // The executor reads the latest app state; rebuild it when that state changes.
-    [language, speaking, view, documentRequest?.id, appointments, documentService],
+    [language, speaking, view, documentRequest?.id, appointments, documentService, taken],
   );
   const voiceContext = useMemo(
     () => ({ language, speaking, speakingChosen: spokenChoice ?? undefined }),
     [language, speaking, spokenChoice],
   );
   const assistant = useVoiceAssistant({
-    adapter: voiceOS,
+    adapter: checkinAwareVoiceOS,
     context: voiceContext,
     recognitionLocale: voiceLocale(speaking),
     execute: (intent) => {
@@ -223,7 +257,7 @@ function PatientApp({
           ? spoken
           : undefined;
       if (language) setDetectedSpoken(language);
-      return handledByVoiceOS(intent)
+      return handledByVoiceOS(intent) && intent.type !== "start_checkin"
         ? execute.describe(intent, { language })
         : execute(intent, { language });
     },

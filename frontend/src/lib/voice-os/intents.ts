@@ -387,6 +387,14 @@ export function parseIntent(utterance: string): VoiceIntent {
   // Safety first: urgent symptoms always get the emergency answer.
   if (has(t, WORDS.emergency) || /\b911\b/.test(t)) return { type: "emergency" };
 
+  // Daily check-in.
+  if (
+    /check[\s-]?in|how i(?:'| a)m feeling|bilan|control diario|சரிபார்ப்பு|செக் இன்|ਚੈੱਕ|चेक[\s-]?इन|签到|報到/.test(
+      t,
+    )
+  )
+    return { type: "start_checkin" };
+
   const mentionsDocument =
     has(t, WORDS.discharge) ||
     has(t, WORDS.medication) ||

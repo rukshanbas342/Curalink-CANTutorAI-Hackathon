@@ -35,6 +35,10 @@ export type VoiceIntent =
   | { type: "find_doctor"; languages: string[] }
   /** A health question the patient's documents don't answer: never guessed. */
   | { type: "not_covered" }
+  /** Start the daily recovery check-in as a conversation. */
+  | { type: "start_checkin" }
+  /** An answer to the current check-in question (undefined = not understood). */
+  | { type: "checkin_answer"; answer?: "yes" | "no" | "same" | "worse" | "unsure" | "cancel" }
   | { type: "unknown" };
 
 /** A button the assistant offers with its answer. Selecting it is the patient's explicit choice. */

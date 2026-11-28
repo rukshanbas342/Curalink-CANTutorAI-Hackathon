@@ -21,6 +21,7 @@ const INTENTS = [
   "book_follow_up",
   "find_doctor",
   "not_covered",
+  "start_checkin",
   "unknown",
 ] as const;
 const DOCUMENTS = ["discharge", "medication", "current"] as const;
@@ -48,6 +49,7 @@ Actions:
   discharge: reason (why they were in hospital), medicines (overview of their medicines), recommendations (next steps, daily weighing, salt, walking, rest), warning-signs (when to get help, weight gain, swelling, chest pain), follow-up (follow-up visit)
   medication: furosemide (Furosemide 20 mg: what it is, when to take it), ramipril (Ramipril 5 mg, dizziness), bisoprolol (Bisoprolol 2.5 mg), missed-dose (what to do if a dose is missed)
   Set document to the document the section belongs to. Leave section null to read the whole document. language = the language they want it in, if they named one.
+- start_checkin: start, do or complete the daily recovery check-in ("how I'm feeling").
 - not_covered: a health or medicine question these sections do not answer (side effects not listed, other drugs, alcohol, diet details, dose changes, symptoms advice). Never guess.
 - next_appointment: when is the next appointment, or appointment status.
 - book_follow_up: book, schedule or request an appointment. doctor = the doctor's name if they named one (e.g. "Sarah Chen"), else null.
@@ -176,8 +178,57 @@ export async function POST(request: Request): Promise<Response> {
     return json(400, { error: "Send JSON: { text }." });
   }
   const text = typeof body.text === "string" ? body.text.trim() : "";
+  const expect = (body as { expect?: unknown }).expect;
   if (!text) return json(400, { error: "text is required." });
   if (text.length > MAX_CHARS) return json(413, { error: `At most ${MAX_CHARS} characters.` });
+
+  // Answer to a check-in question: classify it, nothing else.
+  if (expect === "yes_no" || expect === "breathing") {
+    const options =
+      expect === "breathing"
+        ? ["same", "worse", "cancel", "unclear"]
+        : ["yes", "no", "unsure", "cancel", "unclear"];
+    try {
+      const res = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+        body: JSON.stringify({
+          model: process.env.OPENAI_MODEL?.trim() || DEFAULT_MODEL,
+          temperature: 0,
+          messages: [
+            {
+              role: "system",
+              content:
+                expect === "breathing"
+                  ? "A patient, in any language, answers: how is your breathing compared with when you left hospital? Classify: same (same or better), worse (more breathless), cancel (wants to stop), unclear."
+                  : "A patient, in any language, answers a yes/no question in a health check-in. Classify: yes, no, unsure, cancel (wants to stop the check-in), unclear.",
+            },
+            { role: "user", content: text },
+          ],
+          response_format: {
+            type: "json_schema",
+            json_schema: {
+              name: "answer",
+              strict: true,
+              schema: {
+                type: "object",
+                additionalProperties: false,
+                required: ["answer"],
+                properties: { answer: { type: "string", enum: options } },
+              },
+            },
+          },
+        }),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) return json(502, { error: `Classification failed (${res.status}).` });
+      const data = await res.json();
+      const { answer } = JSON.parse(data.choices[0].message.content);
+      return json(200, { answer: options.includes(answer) ? answer : "unclear" });
+    } catch {
+      return json(504, { error: "Classification timed out." });
+    }
+  }
 
   let upstream: Response;
   try {

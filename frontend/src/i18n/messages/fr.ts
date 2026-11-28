@@ -328,6 +328,18 @@ export const fr: Messages = {
   "voice.replyNoDoctors":
     "Aucun médecin de l’annuaire ne parle encore {languages}. J’ai gardé le filtre pour que vous puissiez le modifier.",
   "voice.replySwitched": "C’est fait. CuraLink est maintenant en français.",
+  "voice.checkinStart":
+    "Faisons votre bilan quotidien. Dans cette démo, vos réponses sont transmises à votre équipe soignante. On commence ? Dites oui ou non.",
+  "voice.checkinMedicine":
+    "Avez-vous pris votre médicament du matin aujourd’hui ? Dites oui ou non.",
+  "voice.checkinMissedNote":
+    "Si vous avez oublié une dose, demandez conseil à votre pharmacien. Ne prenez pas deux doses à la fois.",
+  "voice.checkinBreathing":
+    "Comment est votre respiration par rapport à votre sortie de l’hôpital : pareille ou meilleure, ou plus essoufflée ?",
+  "voice.checkinConfirm":
+    "Voici votre bilan. Médicament du matin : {medicine}. Respiration : {breathing}. Je l’enregistre ? Dites oui ou non.",
+  "voice.checkinNotSaved": "D’accord. Rien n’a été enregistré.",
+  "voice.checkinRepeat": "Désolé, je n’ai pas compris.",
   "voice.replyBookDoctor":
     "Voici les disponibilités de {doctor}. Choisissez une heure, vérifiez les détails, puis confirmez. Rien n’est réservé avant votre confirmation.",
   "voice.replyAnswer": "Extrait de votre {document} : « {section} ».",

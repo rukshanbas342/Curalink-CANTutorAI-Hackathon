@@ -3,15 +3,12 @@
 // sends the recording. Falls back to the browser recogniser (one language at a time) when the
 // function isn't configured or recording isn't possible. Same shape as useSpeechRecognition.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createEndpointer } from "./endpointer";
 import {
   useSpeechRecognition,
   type RecognitionError,
   type SpeechRecognitionController,
 } from "./useSpeechRecognition";
-
-const SILENCE_MS = 1200; // pause that ends the request
-const NO_SPEECH_MS = 7000; // give up if nothing is said
-const MAX_MS = 20000;
 
 let configured: boolean | null = null;
 async function cloudConfigured(): Promise<boolean> {
@@ -64,13 +61,12 @@ export function useCloudRecognition({
       const chunks: Blob[] = [];
       recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
       const audioContext = new AudioContext();
+      void audioContext.resume(); // some browsers start it suspended, which would read silence
       const analyser = audioContext.createAnalyser();
       analyser.fftSize = 1024;
       audioContext.createMediaStreamSource(stream).connect(analyser);
       const samples = new Float32Array(analyser.fftSize);
-      const began = Date.now();
-      let heardAt = 0;
-      let quietSince = 0;
+      const endpoint = createEndpointer(Date.now());
       let send = true;
       let finished = false;
 
@@ -86,25 +82,16 @@ export function useCloudRecognition({
       const meter = setInterval(() => {
         analyser.getFloatTimeDomainData(samples);
         let sum = 0;
-        for (const s of samples) sum += s * s;
-        const level = Math.sqrt(sum / samples.length);
-        const now = Date.now();
-        if (level > 0.025) {
-          heardAt ||= now;
-          quietSince = 0;
-        } else if (heardAt) {
-          quietSince ||= now;
-          if (now - quietSince > SILENCE_MS) finish(true);
-        }
-        if (!heardAt && now - began > NO_SPEECH_MS) finish(false);
-        if (now - began > MAX_MS) finish(true);
+        for (const x of samples) sum += x * x;
+        const result = endpoint.feed(Math.sqrt(sum / samples.length), Date.now());
+        if (result !== "listening") finish(result === "done");
       }, 100);
 
       recorder.onstop = async () => {
         setListening(false);
         if (session.current?.stop === finish) session.current = null;
-        if (!send || !heardAt) {
-          if (send || !heardAt) callbacks.current.onError("no-speech");
+        if (!send || !endpoint.heard) {
+          if (send || !endpoint.heard) callbacks.current.onError("no-speech");
           return;
         }
         try {

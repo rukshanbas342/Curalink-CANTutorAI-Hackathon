@@ -1,4 +1,4 @@
-# CuraLink backend contract (proposed v0.1)
+# CuraLink backend contract (v0.2, implemented)
 
 Owner: Rukshan (`feat/supabase-backend`). React (Engineer 3) and VoiceOS (Engineer 2) can build against this now.
 Shapes match `frontend/src/features/voice/types.ts` on `feat/voiceos-assistant`, so the voice hook needs only thin adapters.
@@ -14,7 +14,7 @@ const { data, error } = await supabase.rpc("request_appointment", { p_section_id
 
 - The caller must be signed in (Supabase Auth). The server reads the user from the session; never send a patient or clinician id to prove who you are.
 - The server checks ownership, care assignments and slot state. Row Level Security also limits direct table reads.
-- Ids are UUID strings. Times are ISO 8601 instants in UTC (`"2026-12-02T15:30:00+00:00"`); show them in `timeZone`.
+- Ids are UUID strings. Times are ISO 8601 instants in UTC (`"2026-12-02T15:30:00Z"`); show them in `timeZone`.
 - Languages: `"en" | "fr" | "ta"`.
 
 ## Types
@@ -123,9 +123,9 @@ Rules:
   "patientId": "…", "patientName": "Margaret Wilson",
   "clinicianId": "…", "clinicianName": "Dr. Sarah Chen",
   "documentId": "…", "sectionId": "…",
-  "slotId": "…", "slotStart": "2026-12-02T15:30:00+00:00", "durationMinutes": 30,
+  "slotId": "…", "slotStart": "2026-12-02T15:30:00Z", "durationMinutes": 30,
   "timeZone": "America/Toronto", "language": "ta",
-  "requestedAt": "2026-11-28T18:02:11+00:00",
+  "requestedAt": "2026-11-28T18:02:11Z",
   "decidedAt": null, "declineReason": null, "cancelledAt": null
 }
 ```
@@ -151,4 +151,10 @@ onBook: async (r) => {
 
 `profiles`, `provider_details`, `care_assignments`, `discharge_episodes`, `documents`, `document_sections`, `section_translations`, `appointment_slots`, `appointment_requests`, `medication_plans`, `scheduled_doses`, `check_ins`, `clinician_review_items`. The migrations in `supabase/migrations/` are the source of truth for columns.
 
+Translations: a patient sees only `approved` ones; the assigned clinician sees drafts and approves with `update section_translations set review_status = 'approved'` (reviewer and time are recorded).
+
 Direct writes allowed to signed-in users: a patient may update their own `profiles` name, language and time zone; mark their own `scheduled_doses` as `taken`/`missed`/`skipped`; and insert their own `check_ins`. A clinician may add or remove their own available slots and resolve their own review items. Everything else goes through the operations above or the server.
+
+## Demo ids (after `seed:demo`)
+
+Fixed, so fixtures can use them: Margaret's document `d0000000-0000-4000-8000-000000000001`, her follow-up section `50000000-0000-4000-8000-000000000001`, slots `51000000-0000-4000-8000-000000000001` and `…0002`. User ids come from Supabase Auth; `seed:demo` prints them.

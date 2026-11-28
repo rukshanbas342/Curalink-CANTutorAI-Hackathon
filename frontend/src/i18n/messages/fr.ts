@@ -320,7 +320,7 @@ export const fr: Messages = {
   "voice.replyDocuments": "J’ai ouvert vos documents médicaux. Lequel voulez-vous ?",
   "voice.replyReadDocument": "Voici votre {document} en {language}. Voulez-vous que je le lise ?",
   "voice.replyRecommendations":
-    "Les recommandations de votre médecin se trouvent dans votre résumé de sortie. J’ai ouvert cette section en {language}.",
+    "Je lis les recommandations de votre médecin, tirées de votre résumé de sortie, en {language}.",
   "voice.replyNextAppointment":
     "Votre prochaine demande de rendez-vous est avec {doctor} le {date} à {time}. Statut : {status}.",
   "voice.replyNoAppointment":
@@ -331,10 +331,12 @@ export const fr: Messages = {
   "voice.replyNoDoctors":
     "Aucun médecin de l’annuaire ne parle encore {languages}. J’ai gardé le filtre pour que vous puissiez le modifier.",
   "voice.replySwitched": "C’est fait. CuraLink est maintenant en français.",
+  "voice.replyReading": "Je lis votre {document} en {language}.",
+  "voice.replyAllDoctors":
+    "Voici les {count} médecins de l’annuaire. Vous pouvez les filtrer par langue.",
   "voice.replySpeaking":
     "D’accord, je vous écoute et je réponds en {language}. Les menus ne changent pas.",
-  "voice.replyMedications":
-    "Voici vos consignes de médicaments en {language}. Voulez-vous que je les lise ?",
+  "voice.replyMedications": "Je lis vos consignes de médicaments en {language}.",
   "voice.replyEmergency":
     "Cela semble urgent. En cas de douleur thoracique, de grande difficulté à respirer ou de malaise, composez le 911 maintenant. CuraLink ne peut pas contacter les services d’urgence.",
   "voice.replyUnknown":

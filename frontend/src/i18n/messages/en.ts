@@ -320,7 +320,7 @@ export const en = {
   "voice.replyDocuments": "I opened your medical documents. Which one would you like?",
   "voice.replyReadDocument": "Here is your {document} in {language}. Shall I read it aloud?",
   "voice.replyRecommendations":
-    "Your doctor’s recommendations are in your discharge summary. I opened that section in {language}.",
+    "Reading your doctor’s recommendations from your discharge summary in {language}.",
   "voice.replyNextAppointment":
     "Your next appointment request is with {doctor} on {date} at {time}. Status: {status}.",
   "voice.replyNoAppointment":
@@ -331,9 +331,11 @@ export const en = {
   "voice.replyNoDoctors":
     "No doctors in the directory speak {languages} yet. I kept the filter so you can change it.",
   "voice.replySwitched": "Done. CuraLink is now in English.",
+  "voice.replyReading": "Reading your {document} in {language}.",
+  "voice.replyAllDoctors":
+    "Here are the {count} doctors in the directory. You can filter them by language.",
   "voice.replySpeaking": "Okay, I’ll listen and reply in {language}. The menus stay the same.",
-  "voice.replyMedications":
-    "Here are your medication instructions in {language}. Shall I read them?",
+  "voice.replyMedications": "Reading your medication instructions in {language}.",
   "voice.replyEmergency":
     "This sounds urgent. If you have chest pain, severe trouble breathing or feel faint, call 911 now. CuraLink cannot contact emergency services.",
   "voice.replyUnknown":

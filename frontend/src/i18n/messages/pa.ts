@@ -295,8 +295,7 @@ export const pa: Messages = {
   "voice.example4": "ਮੇਰੇ ਡਾਕਟਰੀ ਦਸਤਾਵੇਜ਼ ਦਿਖਾਓ",
   "voice.replyDocuments": "ਮੈਂ ਤੁਹਾਡੇ ਡਾਕਟਰੀ ਦਸਤਾਵੇਜ਼ ਖੋਲ੍ਹ ਦਿੱਤੇ ਹਨ। ਤੁਸੀਂ ਕਿਹੜਾ ਚਾਹੁੰਦੇ ਹੋ?",
   "voice.replyReadDocument": "ਇਹ ਰਿਹਾ ਤੁਹਾਡਾ {document} {language} ਵਿੱਚ। ਕੀ ਮੈਂ ਇਸਨੂੰ ਬੋਲ ਕੇ ਪੜ੍ਹਾਂ?",
-  "voice.replyRecommendations":
-    "ਤੁਹਾਡੇ ਡਾਕਟਰ ਦੀਆਂ ਸਿਫ਼ਾਰਸ਼ਾਂ ਤੁਹਾਡੇ ਛੁੱਟੀ ਸਾਰ ਵਿੱਚ ਹਨ। ਮੈਂ ਉਹ ਭਾਗ {language} ਵਿੱਚ ਖੋਲ੍ਹਿਆ ਹੈ।",
+  "voice.replyRecommendations": "ਤੁਹਾਡੇ ਡਾਕਟਰ ਦੀਆਂ ਸਿਫ਼ਾਰਸ਼ਾਂ {language} ਵਿੱਚ ਪੜ੍ਹ ਰਿਹਾ ਹਾਂ।",
   "voice.replyNextAppointment":
     "ਤੁਹਾਡੀ ਅਗਲੀ ਮੁਲਾਕਾਤ ਬੇਨਤੀ {doctor} ਨਾਲ {date} ਨੂੰ {time} ਵਜੇ ਹੈ। ਸਥਿਤੀ: {status}।",
   "voice.replyNoAppointment": "ਤੁਹਾਡੀ ਅਜੇ ਕੋਈ ਮੁਲਾਕਾਤ ਬੇਨਤੀ ਨਹੀਂ ਹੈ। ਕੀ ਤੁਸੀਂ ਡਾਕਟਰ ਲੱਭਣਾ ਚਾਹੋਗੇ?",
@@ -306,8 +305,10 @@ export const pa: Messages = {
   "voice.replyNoDoctors":
     "ਡਾਇਰੈਕਟਰੀ ਵਿੱਚ ਅਜੇ ਕੋਈ ਡਾਕਟਰ {languages} ਨਹੀਂ ਬੋਲਦਾ। ਮੈਂ ਫਿਲਟਰ ਰੱਖਿਆ ਹੈ ਤਾਂ ਜੋ ਤੁਸੀਂ ਇਸਨੂੰ ਬਦਲ ਸਕੋ।",
   "voice.replySwitched": "ਹੋ ਗਿਆ। CuraLink ਹੁਣ ਪੰਜਾਬੀ ਵਿੱਚ ਹੈ।",
+  "voice.replyReading": "ਤੁਹਾਡਾ {document} {language} ਵਿੱਚ ਪੜ੍ਹ ਰਿਹਾ ਹਾਂ।",
+  "voice.replyAllDoctors": "ਡਾਇਰੈਕਟਰੀ ਵਿੱਚ {count} ਡਾਕਟਰ ਹਨ। ਤੁਸੀਂ ਭਾਸ਼ਾ ਅਨੁਸਾਰ ਛਾਂਟ ਸਕਦੇ ਹੋ।",
   "voice.replySpeaking": "ਠੀਕ ਹੈ, ਮੈਂ ਹੁਣ {language} ਵਿੱਚ ਸੁਣਾਂਗਾ ਅਤੇ ਜਵਾਬ ਦਿਆਂਗਾ। ਮੀਨੂ ਨਹੀਂ ਬਦਲਣਗੇ।",
-  "voice.replyMedications": "ਇਹ ਰਹੀਆਂ ਤੁਹਾਡੀਆਂ ਦਵਾਈ ਹਦਾਇਤਾਂ {language} ਵਿੱਚ। ਕੀ ਮੈਂ ਇਨ੍ਹਾਂ ਨੂੰ ਪੜ੍ਹਾਂ?",
+  "voice.replyMedications": "ਤੁਹਾਡੀਆਂ ਦਵਾਈ ਹਦਾਇਤਾਂ {language} ਵਿੱਚ ਪੜ੍ਹ ਰਿਹਾ ਹਾਂ।",
   "voice.replyEmergency":
     "ਇਹ ਜ਼ਰੂਰੀ ਲੱਗਦਾ ਹੈ। ਜੇ ਛਾਤੀ ਵਿੱਚ ਦਰਦ, ਸਾਹ ਲੈਣ ਵਿੱਚ ਬਹੁਤ ਤਕਲੀਫ਼ ਜਾਂ ਬੇਹੋਸ਼ੀ ਮਹਿਸੂਸ ਹੋਵੇ, ਤਾਂ ਹੁਣੇ 911 ’ਤੇ ਕਾਲ ਕਰੋ। CuraLink ਐਮਰਜੈਂਸੀ ਸੇਵਾਵਾਂ ਨਾਲ ਸੰਪਰਕ ਨਹੀਂ ਕਰ ਸਕਦਾ।",
   "voice.replyUnknown":

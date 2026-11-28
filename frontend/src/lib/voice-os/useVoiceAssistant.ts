@@ -40,6 +40,8 @@ export type VoiceAssistantController = {
   stopSpeaking: () => void;
   /** Stop everything (used when the assistant closes). */
   reset: () => void;
+  /** Show the assistant's earlier answers in another language. The patient's words stay as said. */
+  retranslate: (language: string) => void;
 };
 
 export function useVoiceAssistant({
@@ -61,6 +63,9 @@ export function useVoiceAssistant({
   const [lastReply, setLastReply] = useState<VoiceReply | null>(null);
   const [speakReplies, setSpeakReplies] = useState(true);
   const nextId = useRef(0);
+  const turnsRef = useRef(turns);
+  turnsRef.current = turns;
+  const translation = useRef(0);
   const playback = useSpeechPlayback();
 
   const onError = useCallback((error: RecognitionError) => {
@@ -102,7 +107,7 @@ export function useVoiceAssistant({
         setLastReply(reply);
         setTurns((t) => [...t, { role: "assistant", id: nextId.current++, ...reply }]);
         setState("response");
-        if (speakReplies) speak(reply);
+        if (speakReplies && !reply.silent) speak(reply);
       } catch {
         setState("error");
       }
@@ -130,8 +135,36 @@ export function useVoiceAssistant({
     setState((s) => (s === "listening" || s === "processing" ? "ready" : s));
   }, [playback, recognition]);
 
+  const retranslate = useCallback(async (language: string) => {
+    const mine = ++translation.current;
+    const updated = new Map<number, VoiceReply>();
+    for (const turn of turnsRef.current) {
+      if (turn.role !== "assistant" || !turn.retranslate || turn.language === language) continue;
+      try {
+        updated.set(turn.id, await turn.retranslate(language));
+      } catch {
+        /* Keep the original wording. */
+      }
+    }
+    if (mine !== translation.current || !updated.size) return;
+    setTurns((all) =>
+      all.map((turn) => {
+        const next = updated.get(turn.id);
+        return next && turn.role === "assistant"
+          ? { ...next, retranslate: turn.retranslate, role: "assistant", id: turn.id }
+          : turn;
+      }),
+    );
+    setLastReply((last) => {
+      const id = [...turnsRef.current].reverse().find((t) => t.role === "assistant")?.id;
+      const next = id === undefined ? undefined : updated.get(id);
+      return next ?? last;
+    });
+  }, []);
+
   return {
     state,
+    retranslate: (language) => void retranslate(language),
     error,
     transcript: state === "listening" ? recognition.interim : transcript,
     setTranscript,

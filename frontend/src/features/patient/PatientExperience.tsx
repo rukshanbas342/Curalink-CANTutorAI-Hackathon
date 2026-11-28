@@ -194,6 +194,8 @@ function PatientApp({
     recognitionLocale: voiceLocale(speaking),
     execute,
   });
+  // Changing the spoken language re-translates the conversation so far.
+  useEffect(() => assistant.retranslate(speaking), [speaking]);
   const closeVoice = () => {
     assistant.reset();
     setVoiceOpen(false);

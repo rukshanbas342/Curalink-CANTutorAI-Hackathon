@@ -316,7 +316,7 @@ export const es: Messages = {
   "voice.replyReadDocument":
     "Aquí está su {document} en {language}. ¿Quiere que lo lea en voz alta?",
   "voice.replyRecommendations":
-    "Las recomendaciones de su médico están en su resumen de alta. Abrí esa sección en {language}.",
+    "Leyendo las recomendaciones de su médico de su resumen de alta en {language}.",
   "voice.replyNextAppointment":
     "Su próxima solicitud de cita es con {doctor} el {date} a las {time}. Estado: {status}.",
   "voice.replyNoAppointment": "Todavía no tiene solicitudes de cita. ¿Quiere buscar un médico?",
@@ -326,10 +326,12 @@ export const es: Messages = {
   "voice.replyNoDoctors":
     "Ningún médico del directorio habla {languages} todavía. Mantuve el filtro para que pueda cambiarlo.",
   "voice.replySwitched": "Listo. CuraLink ahora está en español.",
+  "voice.replyReading": "Leyendo su {document} en {language}.",
+  "voice.replyAllDoctors":
+    "Estos son los {count} médicos del directorio. Puede filtrarlos por idioma.",
   "voice.replySpeaking":
     "De acuerdo, le escucharé y responderé en {language}. Los menús no cambian.",
-  "voice.replyMedications":
-    "Aquí están las instrucciones de sus medicamentos en {language}. ¿Quiere que las lea?",
+  "voice.replyMedications": "Leyendo sus instrucciones de medicamentos en {language}.",
   "voice.replyEmergency":
     "Esto parece urgente. Si tiene dolor en el pecho, mucha dificultad para respirar o se siente desmayar, llame al 911 ahora. CuraLink no puede contactar a los servicios de emergencia.",
   "voice.replyUnknown":

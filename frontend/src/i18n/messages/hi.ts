@@ -296,8 +296,7 @@ export const hi: Messages = {
   "voice.example4": "मेरे चिकित्सा दस्तावेज़ दिखाओ",
   "voice.replyDocuments": "मैंने आपके चिकित्सा दस्तावेज़ खोल दिए हैं। आप कौन-सा देखना चाहेंगे?",
   "voice.replyReadDocument": "यह रहा आपका {document} {language} में। क्या मैं इसे बोलकर पढ़ूँ?",
-  "voice.replyRecommendations":
-    "आपके डॉक्टर की सलाह आपके डिस्चार्ज सारांश में है। मैंने वह अनुभाग {language} में खोला है।",
+  "voice.replyRecommendations": "आपके डॉक्टर की सलाह {language} में पढ़ रहा हूँ।",
   "voice.replyNextAppointment":
     "आपका अगला अपॉइंटमेंट अनुरोध {doctor} के साथ {date} को {time} बजे है। स्थिति: {status}।",
   "voice.replyNoAppointment": "आपका अभी कोई अपॉइंटमेंट अनुरोध नहीं है। क्या आप डॉक्टर ढूँढना चाहेंगे?",
@@ -307,8 +306,10 @@ export const hi: Messages = {
   "voice.replyNoDoctors":
     "निर्देशिका में अभी कोई डॉक्टर {languages} नहीं बोलता। मैंने फ़िल्टर रखा है ताकि आप उसे बदल सकें।",
   "voice.replySwitched": "हो गया। CuraLink अब हिन्दी में है।",
+  "voice.replyReading": "आपका {document} {language} में पढ़ रहा हूँ।",
+  "voice.replyAllDoctors": "डायरेक्टरी में {count} डॉक्टर हैं। आप भाषा के अनुसार छाँट सकते हैं।",
   "voice.replySpeaking": "ठीक है, अब मैं {language} में सुनूँगा और जवाब दूँगा। मेन्यू नहीं बदलेंगे।",
-  "voice.replyMedications": "ये रहे आपके दवा निर्देश {language} में। क्या मैं इन्हें पढ़ूँ?",
+  "voice.replyMedications": "आपकी दवा के निर्देश {language} में पढ़ रहा हूँ।",
   "voice.replyEmergency":
     "यह ज़रूरी लगता है। अगर सीने में दर्द, साँस लेने में बहुत तकलीफ़ या बेहोशी महसूस हो, तो अभी 911 पर कॉल करें। CuraLink आपातकालीन सेवाओं से संपर्क नहीं कर सकता।",
   "voice.replyUnknown":

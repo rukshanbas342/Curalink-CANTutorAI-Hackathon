@@ -45,6 +45,10 @@ export type VoiceReply = {
   /** Language code of the reply text, for the lang attribute. */
   language: string;
   actions?: VoiceAction[];
+  /** Don't read this reply aloud: something else (the document reader) is speaking. */
+  silent?: boolean;
+  /** The same answer in another language, without repeating any navigation. */
+  retranslate?: (language: string) => Promise<VoiceReply>;
   /** Mark replies that must be visually emphasised, e.g. emergencies. */
   tone?: "default" | "urgent";
 };

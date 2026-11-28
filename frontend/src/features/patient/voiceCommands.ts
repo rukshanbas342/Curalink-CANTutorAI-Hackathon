@@ -43,15 +43,35 @@ export type PatientVoiceApi = {
 };
 
 export function createVoiceExecutor(api: PatientVoiceApi) {
-  return async function execute(intent: VoiceIntent): Promise<VoiceReply> {
-    let lang = api.speaking;
+  /**
+   * quiet: build the reply in `language` without changing anything in the app. Used to
+   * re-translate earlier answers when the patient switches language.
+   */
+  async function run(
+    intent: VoiceIntent,
+    { language, quiet = false }: { language?: VoiceLanguage; quiet?: boolean } = {},
+  ): Promise<VoiceReply> {
+    const noop = () => {};
+    const fx = quiet
+      ? {
+          setLanguage: noop,
+          setSpeaking: noop,
+          navigate: noop,
+          openDocument: noop,
+          closeDocument: noop,
+          setSpokenLanguages: noop,
+        }
+      : api;
+    let lang = language ?? api.speaking;
     const t = () => translateVoice(lang);
     const reply = (
       text: string,
       actions?: VoiceAction[],
       tone?: VoiceReply["tone"],
+      silent?: boolean,
     ): VoiceReply => ({
       text,
+      silent,
       actions,
       tone,
       language: lang,
@@ -77,19 +97,19 @@ export function createVoiceExecutor(api: PatientVoiceApi) {
         return reply(t()("voice.replyEmergency"), [], "urgent");
 
       case "switch_language":
-        api.setLanguage(intent.language);
+        fx.setLanguage(intent.language);
         lang = intent.language;
         return reply(t()("voice.replySwitched"));
 
       case "set_speaking_language":
         if (!isVoiceLanguage(intent.language)) return reply(t()("voice.replyUnknown"));
-        api.setSpeaking(intent.language);
-        lang = intent.language;
+        fx.setSpeaking(intent.language);
+        if (!quiet) lang = intent.language; // re-translations keep the language asked for
         return reply(t()("voice.replySpeaking", { language: voiceLanguageName(lang) }));
 
       case "open_documents": {
-        api.navigate("documents");
-        api.closeDocument();
+        fx.navigate("documents");
+        fx.closeDocument();
         const docs = await api.documents.list(lang);
         return reply(
           t()("voice.replyDocuments"),
@@ -117,8 +137,11 @@ export function createVoiceExecutor(api: PatientVoiceApi) {
         const requested = intent.language ?? lang;
         const docLanguage = summary.availableLanguages.includes(requested) ? requested : "en";
         const request = { id: summary.id, language: docLanguage, section: intent.section };
-        api.navigate("documents");
-        api.openDocument(request);
+        // Do what was asked: open the document and start reading it aloud, with the panel closed
+        // so the patient can follow along. The reply stays in the conversation.
+        fx.navigate("documents");
+        fx.openDocument({ ...request, autoplay: true });
+        if (!quiet) api.close();
         const docTitle =
           (await api.documents.list(lang)).find((d) => d.id === summary.id)?.title ?? summary.title;
         const languageLabel = languageName(requested, lang);
@@ -126,12 +149,17 @@ export function createVoiceExecutor(api: PatientVoiceApi) {
           ? t()("voice.replyRecommendations", { language: languageLabel })
           : summary.kind === "medication"
             ? t()("voice.replyMedications", { language: languageLabel })
-            : t()("voice.replyReadDocument", { document: docTitle, language: languageLabel });
-        return reply(text, [
-          action("read", t()("voice.actionRead"), () =>
-            api.openDocument({ ...request, autoplay: true }),
-          ),
-        ]);
+            : t()("voice.replyReading", { document: docTitle, language: languageLabel });
+        return reply(
+          text,
+          [
+            action("read", t()("voice.actionRead"), () =>
+              api.openDocument({ ...request, autoplay: true }),
+            ),
+          ],
+          undefined,
+          true,
+        );
       }
 
       case "next_appointment": {
@@ -160,16 +188,16 @@ export function createVoiceExecutor(api: PatientVoiceApi) {
 
       case "book_follow_up":
         // Opens the flow only. The patient chooses a slot and presses Confirm themselves.
-        api.navigate("appointments", "find");
+        fx.navigate("appointments", "find");
         return reply(t()("voice.replyBook"), [
           action("find", t()("voice.actionFindDoctor"), () => api.navigate("appointments", "find")),
         ]);
 
       case "find_doctor": {
-        if (intent.languages.length) api.setSpokenLanguages(intent.languages);
-        api.navigate("appointments", "find");
+        if (intent.languages.length) fx.setSpokenLanguages(intent.languages);
+        fx.navigate("appointments", "find");
         if (!intent.languages.length)
-          return reply(t()("voice.replyBook"), [
+          return reply(t()("voice.replyAllDoctors", { count: directory.length }), [
             action("doctors", t()("voice.actionDoctors"), () =>
               api.navigate("appointments", "find"),
             ),
@@ -207,5 +235,16 @@ export function createVoiceExecutor(api: PatientVoiceApi) {
           ),
         ]);
     }
+  }
+
+  return async function execute(intent: VoiceIntent): Promise<VoiceReply> {
+    const reply = await run(intent);
+    // "CuraLink is now in French" describes a past change, so it stays as said.
+    if (intent.type === "switch_language") return reply;
+    return {
+      ...reply,
+      retranslate: async (language) =>
+        isVoiceLanguage(language) ? run(intent, { language, quiet: true }) : reply,
+    };
   };
 }

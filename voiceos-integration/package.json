@@ -6,7 +6,8 @@
     "start": "bun server.ts",
     "verify": "bun verify.ts",
     "build:custom": "bun build server.ts --target=node --outfile dist/server.mjs",
-    "verify:custom": "bun run build:custom && bun verify-custom.ts"
+    "verify:custom": "bun run build:custom && bun verify-custom.ts",
+    "check:backend": "bun check-backend.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

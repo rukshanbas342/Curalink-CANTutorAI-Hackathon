@@ -23,7 +23,7 @@ import {
   type AppointmentService,
 } from "../../lib/appointmentService";
 import { useDemoAccount } from "../../lib/demoAccount";
-import type { DirectoryDoctor } from "../../lib/doctorDirectory";
+import { findDoctorByName, type DirectoryDoctor } from "../../lib/doctorDirectory";
 import { demoDocumentService, type DocumentService } from "../../lib/documentService";
 import { useAccessibilitySettings } from "../../lib/accessibilitySettings";
 import { usePersistentState } from "../../lib/usePersistentState";
@@ -38,7 +38,7 @@ import {
 import { supabase } from "../../lib/supabase";
 import { createSupabaseAppointmentService } from "../../lib/supabaseAppointmentService";
 import { stopVoiceOS, subscribeVoiceOS } from "../../lib/voice-os/bridge";
-import { connectedVoiceOS, handledByVoiceOS } from "../../lib/voice-os/connected";
+import { connectedVoiceOS, handledByVoiceOS, spokenLanguageOf } from "../../lib/voice-os/connected";
 import type { VoiceOSAdapter } from "../../lib/voice-os/types";
 import { useVoiceAssistant } from "../../lib/voice-os/useVoiceAssistant";
 import type { Role } from "../../types";
@@ -122,9 +122,15 @@ function PatientApp({
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [appointmentsError, setAppointmentsError] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
+  const [bookingRequest, setBookingRequest] = useState<{ doctorId: string; nonce: number } | null>(
+    null,
+  );
+  const openBooking = (doctorId: string) => setBookingRequest({ doctorId, nonce: Date.now() });
   // Language spoken with the assistant. null = same as the interface.
   const [spokenChoice, setSpokenChoice] = useState<VoiceLanguage | null>(null);
-  const speaking: VoiceLanguage = spokenChoice ?? language;
+  // Without an explicit choice, the assistant answers in the language the patient last spoke.
+  const [detectedSpoken, setDetectedSpoken] = useState<VoiceLanguage | null>(null);
+  const speaking: VoiceLanguage = spokenChoice ?? detectedSpoken ?? language;
   const [announcement, setAnnouncement] = useState("");
 
   // Ignore answers from a service that has since been replaced (sign-in or sign-out).
@@ -177,6 +183,7 @@ function PatientApp({
     if (!isInterfaceLanguage(code)) return;
     setLanguage(code);
     setSpokenChoice(null); // The assistant follows the new interface language again.
+    setDetectedSpoken(null);
     setAnnouncement(translate(code)("lang.changed"));
   };
 
@@ -192,6 +199,7 @@ function PatientApp({
         closeDocument: () => setDocumentRequest(null),
         currentDocumentId: view === "documents" ? documentRequest?.id : undefined,
         setSpokenLanguages,
+        openBooking,
         appointments,
         documents: documentService,
         close: () => setVoiceOpen(false),
@@ -199,12 +207,26 @@ function PatientApp({
     // The executor reads the latest app state; rebuild it when that state changes.
     [language, speaking, view, documentRequest?.id, appointments, documentService],
   );
-  const voiceContext = useMemo(() => ({ language, speaking }), [language, speaking]);
+  const voiceContext = useMemo(
+    () => ({ language, speaking, speakingChosen: spokenChoice ?? undefined }),
+    [language, speaking, spokenChoice],
+  );
   const assistant = useVoiceAssistant({
     adapter: voiceOS,
     context: voiceContext,
     recognitionLocale: voiceLocale(speaking),
-    execute: (intent) => (handledByVoiceOS(intent) ? execute.describe(intent) : execute(intent)),
+    execute: (intent) => {
+      // Answer in the language just spoken, unless the patient chose one ("Speak in Tamil").
+      const spoken = spokenLanguageOf(intent);
+      const language =
+        !spokenChoice && spoken && spoken !== speaking && intent.type !== "set_speaking_language"
+          ? spoken
+          : undefined;
+      if (language) setDetectedSpoken(language);
+      return handledByVoiceOS(intent)
+        ? execute.describe(intent, { language })
+        : execute(intent, { language });
+    },
   });
   // Opened by the VoiceOS app (voiceos-integration/website.ts): go where it asked, label it,
   // then clean the address bar. VoiceOS reads aloud itself; browsers block sound in a new tab.
@@ -232,7 +254,12 @@ function PatientApp({
       setVoiceOSDocument(request);
     } else if (view === "documents") navigate("documents");
     else if (view === "appointments")
-      navigate("appointments", p.get("tab") === "find" ? "find" : "mine");
+      navigate("appointments", p.get("tab") === "find" || p.get("doctor") ? "find" : "mine");
+    const named = findDoctorByName(p.get("doctor") ?? undefined);
+    if (named) {
+      openBooking(named.id);
+      setVoiceOpen(false);
+    }
     setVoiceOSRequest(p.get("q") ?? "");
     if (view === "documents") setVoiceOpen(false); // let the patient follow the text
   };
@@ -436,6 +463,7 @@ function PatientApp({
             onFiltersChange={setFilters}
             loadError={appointmentsError}
             onRefresh={refreshAppointments}
+            bookingRequest={bookingRequest}
             account={
               demoAccount.available
                 ? {
@@ -525,7 +553,10 @@ function PatientApp({
             : undefined
         }
         speakLanguage={speaking}
-        speakOptions={VOICE_LANGUAGES.map((code) => ({ code, label: voiceLanguageName(code) }))}
+        speakOptions={[...new Set([...VOICE_LANGUAGES, speaking])].map((code) => ({
+          code,
+          label: voiceLanguageName(code),
+        }))}
         onSpeakLanguageChange={(code) => {
           assistant.reset();
           setSpokenChoice(code as VoiceLanguage);

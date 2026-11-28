@@ -65,7 +65,7 @@ export function DocumentsPage({
         setIndex(sectionIndex);
         setLoading(false);
         if (!sameDoc) backRef.current?.focus();
-        if (request.autoplay) startReading(loaded, sectionIndex);
+        if (request.autoplay) startReading(loaded, sectionIndex, !request.onlySection);
       },
       () => {
         if (cancelled) return;
@@ -87,8 +87,8 @@ export function DocumentsPage({
   const speechLocale = (code: string) => findSpokenLanguage(code)?.speechLocale ?? locale;
   const segments = (d: LoadedDocument) => d.content.sections.map((s) => `${s.heading}. ${s.body}`);
 
-  function startReading(d: LoadedDocument, from: number) {
-    playback.play(segments(d), { locale: speechLocale(d.language), start: from, continuous: true });
+  function startReading(d: LoadedDocument, from: number, continuous = true) {
+    playback.play(segments(d), { locale: speechLocale(d.language), start: from, continuous });
     setStatus(t("reader.nowReading", { section: d.content.sections[from]?.heading ?? "" }));
   }
 

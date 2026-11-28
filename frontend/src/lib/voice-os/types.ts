@@ -31,8 +31,10 @@ export type VoiceIntent =
       section?: string;
     }
   | { type: "next_appointment" }
-  | { type: "book_follow_up" }
+  | { type: "book_follow_up"; /** Doctor the patient named, if any. */ doctor?: string }
   | { type: "find_doctor"; languages: string[] }
+  /** A health question the patient's documents don't answer: never guessed. */
+  | { type: "not_covered" }
   | { type: "unknown" };
 
 /** A button the assistant offers with its answer. Selecting it is the patient's explicit choice. */
@@ -61,6 +63,8 @@ export type VoiceContext = {
   language: InterfaceLanguage;
   /** Language the patient is speaking with the assistant, if different. */
   speaking?: string;
+  /** Set only when the patient explicitly chose a language to be answered in. */
+  speakingChosen?: string;
 };
 
 /**

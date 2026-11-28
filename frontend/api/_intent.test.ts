@@ -24,7 +24,14 @@ const fakeOpenAI = (answer: object) => {
   }) as typeof fetch;
   return () => sent!;
 };
-const answer = { type: "unknown", language: null, document: null, section: null, languages: [] };
+const answer = {
+  type: "unknown",
+  language: null,
+  document: null,
+  section: null,
+  languages: [],
+  spoken_language: "en",
+};
 
 test("returns 503 without a key, so the app uses its keyword matcher", async () => {
   assert.equal((await POST(request({ text: "Hello" }))).status, 503);
@@ -41,6 +48,7 @@ test("sends only the request text, with the key in a header", async () => {
   const res = await POST(request({ text: "what do I do now" }));
   assert.deepEqual(await res.json(), {
     intent: { type: "read_document", document: "discharge", section: "recommendations" },
+    spoken: "en",
   });
   assert.equal(sent().headers.get("authorization"), "Bearer test-key");
   assert.equal(sent().body.messages.at(-1).content, "what do I do now");

@@ -6,7 +6,9 @@
 // - Nothing claims success for an integration that isn't connected.
 // - Urgent symptoms always get the 911 message, whatever else was asked.
 import { translate } from "../../i18n/I18nProvider";
+import { translateReply } from "../../lib/voice-os/translateReply";
 import {
+  hasPreparedReplies,
   isVoiceLanguage,
   translateVoice,
   voiceLanguageName,
@@ -15,7 +17,7 @@ import {
 } from "../../i18n/voiceLanguages";
 import { formatList, languageName, type InterfaceLanguage } from "../../i18n/languages";
 import { formatAppointment, nextAppointment, type Appointment } from "../../lib/appointmentService";
-import { directory, searchDoctors } from "../../lib/doctorDirectory";
+import { directory, findDoctorByName, searchDoctors } from "../../lib/doctorDirectory";
 import { latestDocument, type DocumentService } from "../../lib/documentService";
 import type { VoiceAction, VoiceIntent, VoiceReply } from "../../lib/voice-os/types";
 import { statusLabel } from "./labels";
@@ -36,6 +38,8 @@ export type PatientVoiceApi = {
   /** Id of the document open in the reader, if any. */
   currentDocumentId?: string;
   setSpokenLanguages: (codes: string[]) => void;
+  /** Open a doctor's available times. The patient still picks a time and confirms. */
+  openBooking: (doctorId: string) => void;
   appointments: Appointment[];
   documents: DocumentService;
   /** Close the assistant (focus returns to the Voice OS button). */
@@ -60,6 +64,7 @@ export function createVoiceExecutor(api: PatientVoiceApi) {
           openDocument: noop,
           closeDocument: noop,
           setSpokenLanguages: noop,
+          openBooking: noop,
         }
       : api;
     let lang = language ?? api.speaking;
@@ -107,6 +112,11 @@ export function createVoiceExecutor(api: PatientVoiceApi) {
         if (!quiet) lang = intent.language; // re-translations keep the language asked for
         return reply(t()("voice.replySpeaking", { language: voiceLanguageName(intent.language) }));
 
+      case "not_covered":
+        return reply(t()("voice.replyNotCovered"), [
+          action("documents", t()("nav.documents"), () => api.navigate("documents")),
+        ]);
+
       case "open_documents": {
         fx.navigate("documents");
         fx.closeDocument();
@@ -136,7 +146,14 @@ export function createVoiceExecutor(api: PatientVoiceApi) {
         if (!summary) return reply(t()("docs.loadError"));
         const requested = intent.language ?? lang;
         const docLanguage = summary.availableLanguages.includes(requested) ? requested : "en";
-        const request = { id: summary.id, language: docLanguage, section: intent.section };
+        // A section other than the doctor's recommendations answers a question: read just that.
+        const answering = !!intent.section && intent.section !== "recommendations";
+        const request = {
+          id: summary.id,
+          language: docLanguage,
+          section: intent.section,
+          onlySection: answering,
+        };
         // Do what was asked: open the document and start reading it aloud, with the panel closed
         // so the patient can follow along. The reply stays in the conversation.
         fx.navigate("documents");
@@ -145,11 +162,18 @@ export function createVoiceExecutor(api: PatientVoiceApi) {
         const docTitle =
           (await api.documents.list(lang)).find((d) => d.id === summary.id)?.title ?? summary.title;
         const languageLabel = languageName(requested, lang);
-        const text = intent.section
-          ? t()("voice.replyRecommendations", { language: languageLabel })
-          : summary.kind === "medication"
-            ? t()("voice.replyMedications", { language: languageLabel })
-            : t()("voice.replyReading", { document: docTitle, language: languageLabel });
+        const heading = answering
+          ? (await api.documents.load(summary.id, docLanguage)).content.sections.find(
+              (sec) => sec.id === intent.section,
+            )?.heading
+          : undefined;
+        const text = heading
+          ? t()("voice.replyAnswer", { section: heading, document: docTitle })
+          : intent.section
+            ? t()("voice.replyRecommendations", { language: languageLabel })
+            : summary.kind === "medication"
+              ? t()("voice.replyMedications", { language: languageLabel })
+              : t()("voice.replyReading", { document: docTitle, language: languageLabel });
         return reply(
           text,
           [
@@ -186,12 +210,19 @@ export function createVoiceExecutor(api: PatientVoiceApi) {
         );
       }
 
-      case "book_follow_up":
+      case "book_follow_up": {
         // Opens the flow only. The patient chooses a slot and presses Confirm themselves.
         fx.navigate("appointments", "find");
+        const doctor = findDoctorByName(intent.doctor);
+        if (doctor) {
+          fx.openBooking(doctor.id);
+          if (!quiet) api.close();
+          return reply(t()("voice.replyBookDoctor", { doctor: doctor.name }));
+        }
         return reply(t()("voice.replyBook"), [
           action("find", t()("voice.actionFindDoctor"), () => api.navigate("appointments", "find")),
         ]);
+      }
 
       case "find_doctor": {
         if (intent.languages.length) fx.setSpokenLanguages(intent.languages);
@@ -237,31 +268,40 @@ export function createVoiceExecutor(api: PatientVoiceApi) {
     }
   }
 
+  /** Replies in languages without prepared strings (e.g. Mandarin) are translated by OpenAI. */
+  const localize = async (reply: VoiceReply): Promise<VoiceReply> =>
+    hasPreparedReplies(reply.language) ? reply : translateReply(reply);
+
   const withRetranslate = (intent: VoiceIntent, reply: VoiceReply): VoiceReply =>
     intent.type === "switch_language"
       ? reply
       : {
           ...reply,
           retranslate: async (language) =>
-            isVoiceLanguage(language) ? run(intent, { language, quiet: true }) : reply,
+            isVoiceLanguage(language)
+              ? localize(await run(intent, { language, quiet: true }))
+              : reply,
         };
 
+  type Options = { language?: VoiceLanguage };
+
   /** The reply only, when the VoiceOS app already carried the request out. */
-  const describe = async (intent: VoiceIntent): Promise<VoiceReply> => ({
-    ...withRetranslate(intent, await run(intent, { quiet: true })),
+  const describe = async (
+    intent: VoiceIntent,
+    { language }: Options = {},
+  ): Promise<VoiceReply> => ({
+    ...withRetranslate(intent, await localize(await run(intent, { language, quiet: true }))),
     // The Mac app reads documents and the emergency message itself; other replies are spoken here.
     silent: intent.type === "read_document" || intent.type === "emergency",
   });
 
-  const execute = async function execute(intent: VoiceIntent): Promise<VoiceReply> {
-    const reply = await run(intent);
+  const execute = async function execute(
+    intent: VoiceIntent,
+    { language }: Options = {},
+  ): Promise<VoiceReply> {
+    const reply = await localize(await run(intent, { language }));
     // "CuraLink is now in French" describes a past change, so it stays as said.
-    if (intent.type === "switch_language") return reply;
-    return {
-      ...reply,
-      retranslate: async (language) =>
-        isVoiceLanguage(language) ? run(intent, { language, quiet: true }) : reply,
-    };
+    return withRetranslate(intent, reply);
   };
   return Object.assign(execute, { describe });
 }

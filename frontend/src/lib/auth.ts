@@ -37,6 +37,7 @@ export type AuthErrorCode =
   | "email-in-use"
   | "weak-password"
   | "rate-limited"
+  | "email-rate-limited"
   | "not-configured"
   | "unknown";
 
@@ -144,12 +145,16 @@ function mapAuthError(error: { code?: string; status?: number }): { ok: false; e
       });
     case "weak_password":
       return fail("weak-password", "Choose a stronger password.", { field: "password" });
-    case "over_request_rate_limit":
     case "over_email_send_rate_limit":
-      return fail("rate-limited", "Too many attempts. Please wait a moment and try again.");
+      return fail(
+        "email-rate-limited",
+        "We can’t send a confirmation email right now because the email sending limit has been reached. If you already received a confirmation email, check your inbox and spam folder. Otherwise, please try again later.",
+      );
+    case "over_request_rate_limit":
+      return fail("rate-limited", "Too many requests. Please wait a few minutes and try again.");
     default:
       return error.status === 429
-        ? fail("rate-limited", "Too many attempts. Please wait a moment and try again.")
+        ? fail("rate-limited", "Too many requests. Please wait a few minutes and try again.")
         : fail("unknown", "Something went wrong. Please try again.");
   }
 }
@@ -245,7 +250,13 @@ export function createAuthService(client: SupabaseClient | null) {
         email,
         password,
         // Only a request: the database turns "doctor" into a PENDING clinician and ignores anything else.
-        options: { data: { full_name: fullName, requested_portal: role } },
+        options: {
+          data: { full_name: fullName, requested_portal: role },
+          // Send the confirmation link back to the site the person signed up on (live, preview or
+          // local dev). Supabase only honours URLs on its Redirect URLs allow list; otherwise it
+          // falls back to the project's Site URL (https://curalink.runs-on.dev).
+          emailRedirectTo: typeof window !== "undefined" ? window.location.origin : undefined,
+        },
       });
       if (error) return mapAuthError(error);
       if (!data.session || !data.user) return { ok: true, data: { kind: "confirm-email", role } };

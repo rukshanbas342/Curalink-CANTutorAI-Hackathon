@@ -19,6 +19,8 @@ export type DocumentRequest = {
   section?: string;
   /** Start reading aloud once loaded (only after an explicit patient action). */
   autoplay?: boolean;
+  /** Read only the requested section (answering a question), not the rest of the document. */
+  onlySection?: boolean;
   /** Changes on every request so the same document can be re-requested. */
   nonce: number;
 };

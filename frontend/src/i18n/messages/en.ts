@@ -330,6 +330,11 @@ export const en = {
   "voice.replyNoDoctors":
     "No doctors in the directory speak {languages} yet. I kept the filter so you can change it.",
   "voice.replySwitched": "Done. CuraLink is now in English.",
+  "voice.replyBookDoctor":
+    "Here are {doctor}’s available times. Choose one, check the details, then confirm. Nothing is booked until you confirm.",
+  "voice.replyAnswer": "From your {document}: “{section}”.",
+  "voice.replyNotCovered":
+    "Your documents don’t answer that, so I won’t guess. Please ask your pharmacist or care team. If it’s urgent, call 911.",
   "voice.replyReading": "Reading your {document} in {language}.",
   "voice.replyAllDoctors":
     "Here are the {count} doctors in the directory. You can filter them by language.",

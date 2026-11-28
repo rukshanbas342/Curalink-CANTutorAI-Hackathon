@@ -3,6 +3,8 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
 import { patients, script } from './mock'
 import { listAlerts, saveCheckIn } from './store'
+import { speak } from './audio'
+import { clinician, formatWhen, isTaken, patient, phrases, saveRequest, sections, slots } from './followup'
 import manifest from './voiceos.integration.json'
 
 const server = new McpServer({ name: 'curalink', version: manifest.version })
@@ -121,5 +123,148 @@ server.registerTool('list_alerts', { ...meta('list_alerts'), inputSchema: {} }, 
     ],
   )
 })
+
+// ---- Follow-up instructions and appointment requests -------------------------------------
+
+const language = z.enum(['ta', 'en', 'fr'])
+const audioLabel = { elevenlabs: 'Playing · ElevenLabs', 'mac-voice': 'Playing · Mac voice', none: 'Text only' }
+
+server.registerTool(
+  'read_follow_up',
+  {
+    ...meta('read_follow_up'),
+    inputSchema: {
+      section: z.enum(['follow-up', 'medications', 'warning-signs']).optional(),
+      language: language.optional(),
+      slow: z.boolean().optional(),
+    },
+  },
+  async ({ section = 'follow-up', language: lang = patient.preferredLanguage, slow = false }) => {
+    const s = sections[section]
+    const own = s.body[lang]
+    const text = own ?? s.body.en!
+    const readIn = own ? lang : 'en'
+    const title = s.title[lang] ?? s.title.en!
+    const notice = own ? undefined : phrases[lang].notReviewed(title)
+    const audio = await speak(text, readIn, slow)
+    return reply(
+      {
+        section,
+        title,
+        language_requested: lang,
+        language_read: readIn,
+        text,
+        not_reviewed_notice: notice,
+        audio: audio.audio,
+        audio_note: audio.note,
+        agent_rules:
+          "CuraLink is reading this text aloud now, so do not read it again unless audio is 'none'. Never translate, summarise or add medical advice. If audio is 'none', show the text exactly as given. If not_reviewed_notice is set, tell the patient that notice. If the patient then asks to book, call list_appointment_slots.",
+      },
+      [
+        { type: 'header', title: title.slice(0, 60), icon: 'note', trailing: readIn.toUpperCase() },
+        {
+          type: 'badges',
+          items: [
+            { text: audioLabel[audio.audio], tone: audio.audio === 'none' ? 'neutral' : 'good' },
+            ...(notice ? [{ text: 'English only', tone: 'neutral' }] : []),
+          ],
+        },
+        ...(section === 'follow-up'
+          ? [{ type: 'keyValue', pairs: [['Clinician', clinician.name], ['Clinic', clinician.clinic]] }]
+          : []),
+      ],
+    )
+  },
+)
+
+server.registerTool(
+  'list_appointment_slots',
+  { ...meta('list_appointment_slots'), inputSchema: { language: language.optional() } },
+  async ({ language: lang = patient.preferredLanguage }) => {
+    const options = slots.map((s, i) => ({
+      option: i + 1,
+      slot_id: s.id,
+      when: formatWhen(s.start, lang),
+      available: !isTaken(s.id),
+    }))
+    const anyFree = options.some((o) => o.available)
+    return reply(
+      {
+        clinician: clinician.name,
+        clinic: clinician.clinic,
+        time_zone: clinician.timeZone,
+        slots: options,
+        agent_rules: anyFree
+          ? 'Read the available times to the patient with their option numbers, in their language. When the patient picks one, call request_appointment with that slot_id. Never choose a time for them.'
+          : 'No times are available. Ask the patient to call the clinic.',
+      },
+      [
+        { type: 'header', title: clinician.name, icon: 'calendar', trailing: 'Maple Health' },
+        {
+          type: 'list',
+          rows: options.map((o, i) => ({
+            title: `${o.option}. ${formatWhen(slots[i].start, lang, true)}`.slice(0, 60),
+            subtitle: clinician.clinic,
+            ...(o.available ? {} : { badge: { text: 'Taken', tone: 'bad' } }),
+          })),
+        },
+      ],
+    )
+  },
+)
+
+server.registerTool(
+  'request_appointment',
+  {
+    ...meta('request_appointment'),
+    inputSchema: { slot_id: z.enum(['slot-1', 'slot-2']), language: language.optional() },
+  },
+  async ({ slot_id, language: lang = patient.preferredLanguage }) => {
+    const slot = slots.find((s) => s.id === slot_id)!
+    if (isTaken(slot_id)) {
+      await speak(phrases[lang].taken, lang)
+      return reply(
+        {
+          sent: false,
+          reason: 'unavailable',
+          tell_patient: phrases[lang].taken,
+          available: slots.filter((s) => !isTaken(s.id)).map((s) => ({ slot_id: s.id, when: formatWhen(s.start, lang) })),
+          agent_rules: 'Nothing was sent. Offer the available times and ask the patient to choose again.',
+        },
+        [
+          { type: 'header', title: 'Time no longer available', icon: 'x' },
+          { type: 'badges', items: [{ text: 'Not sent', tone: 'bad' }] },
+        ],
+      )
+    }
+    const saved = saveRequest(slot_id, lang)
+    const audio = await speak(phrases[lang].sent, lang)
+    return reply(
+      {
+        sent: true,
+        request_id: saved.id,
+        clinician: clinician.name,
+        clinic: clinician.clinic,
+        when: formatWhen(slot.start, lang),
+        time_zone: clinician.timeZone,
+        tell_patient: phrases[lang].sent,
+        audio: audio.audio,
+        agent_rules:
+          'Tell the patient only that their request was sent. Do not say the appointment is confirmed: the clinic confirms it.',
+      },
+      [
+        { type: 'header', title: 'Request sent', icon: 'check', trailing: clinician.name },
+        {
+          type: 'keyValue',
+          pairs: [
+            ['Clinic', clinician.clinic],
+            ['When', formatWhen(slot.start, lang, true).slice(0, 64)],
+            ['Time zone', clinician.timeZone],
+          ],
+        },
+      ],
+    )
+  },
+)
 
 await server.connect(new StdioServerTransport())

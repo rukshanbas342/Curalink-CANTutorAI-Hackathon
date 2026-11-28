@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
+import { sections } from './followup'
 import { applyRules } from './store'
 import manifest from './voiceos.integration.json'
 import preview from './voiceos.integration.preview.json'
@@ -24,7 +25,11 @@ try {
       command: process.execPath,
       args: ['server.ts'],
       cwd: import.meta.dir,
-      env: { CURALINK_DATA_FILE: join(dir, 'checkins.json') },
+      env: {
+        CURALINK_DATA_FILE: join(dir, 'checkins.json'),
+        CURALINK_REQUESTS_FILE: join(dir, 'requests.json'),
+        CURALINK_AUDIO: 'off',
+      },
     }),
   )
   const { tools } = await client.listTools()
@@ -40,6 +45,18 @@ try {
     if (t.name === 'list_alerts') assert.equal(out.total, 1)
     console.log(`ok ${t.name}`)
   }
+  // Follow-up: Tamil text is read verbatim, and a taken slot is never re-booked.
+  const read: any = await client.callTool({ name: 'read_follow_up', arguments: { language: 'ta' } })
+  assert.equal(JSON.parse(read.content[0].text).text, sections['follow-up'].body.ta)
+  const fallback: any = await client.callTool({ name: 'read_follow_up', arguments: { section: 'warning-signs', language: 'ta' } })
+  const fb = JSON.parse(fallback.content[0].text)
+  assert.equal(fb.language_read, 'en')
+  assert.ok(fb.not_reviewed_notice)
+  const again: any = await client.callTool({ name: 'request_appointment', arguments: { slot_id: 'slot-1' } })
+  assert.equal(JSON.parse(again.content[0].text).sent, false, 'a taken slot must not be booked twice')
+  const listed: any = await client.callTool({ name: 'list_appointment_slots', arguments: {} })
+  assert.deepEqual(JSON.parse(listed.content[0].text).slots.map((s: any) => s.available), [false, true])
+  console.log('ok follow-up checks')
   const bad: any = await client.callTool({ name: 'submit_checkin', arguments: { patient_id: 'A' } }).catch(() => ({ isError: true }))
   assert.ok(bad.isError, 'incomplete check-in must be rejected')
   console.log('All checks passed.')

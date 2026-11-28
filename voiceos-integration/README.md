@@ -26,10 +26,32 @@ Then answer the three questions in one sentence, for example "I took it, I feel
 dizzy, no chest pain", review the confirmation card, and save. Finally ask
 "Who needs review today?"
 
-Saved check-ins are in `data/checkins.json`. Delete it to reset the demo.
+Saved check-ins are in `data/checkins.json` and appointment requests in
+`data/appointment-requests.json`. Delete them to reset the demo.
+
+## Follow-up instructions and appointment booking
+
+| Say (hold option + control) | Tool | What happens |
+|---|---|---|
+| "Read my follow-up instructions" / "எனது பின்தொடர் வழிமுறைகளைப் படி" | `read_follow_up` | Reads the section aloud in the patient's language (Tamil by default), word for word |
+| "Repeat that more slowly" | `read_follow_up` (slow) | Reads it again at 0.8× speed |
+| "Book that appointment" / "அந்தச் சந்திப்பை முன்பதிவு செய்" | `list_appointment_slots` | Shows Dr. Chen's two fictional times |
+| "The first one" | `request_appointment` | VoiceOS shows a confirmation card (clinician, clinic, date, time, time zone). Only **Send request** sends it |
+
+Sections without a reviewed translation (the warning signs) are read in English with a notice.
+
+### Voice: ElevenLabs (needed for Tamil audio)
+
+1. In ElevenLabs: **Developers → API Keys → Create key**, Text to Speech access only.
+2. In VoiceOS: open the CuraLink integration → **Configure** → paste it into **ElevenLabs API key**.
+   It is stored encrypted on this Mac. Never put it in this repo or a chat.
+3. Press **Reload** on the integration.
+
+Without a key, English and French use the Mac's built-in voices (Samantha, Amélie), and Tamil is
+shown as text only, because macOS has no Tamil voice installed by default.
 
 ## Before presenting
-- French and Tamil text needs review by a fluent speaker.
+- French and Tamil text (check-in questions and follow-up notes) needs review by a fluent speaker.
 - Flag rules in `store.ts` need clinical approval.
 - Confirmation card labels are English only.
 - `store.ts` is a local stand-in until the backend exists.

@@ -21,10 +21,13 @@ export function Modal({
   title,
   close,
   children,
+  closeLabel = "Close dialog",
 }: {
   title: string;
   close: () => void;
   children: ReactNode;
+  /** Accessible name of the close button (pass a translation in the patient app). */
+  closeLabel?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -34,7 +37,7 @@ export function Modal({
       if (e.key === "Escape") close();
       if (e.key === "Tab") {
         const nodes = ref.current?.querySelectorAll<HTMLElement>(
-          'button,input,select,[tabindex="0"]',
+          'button:not([disabled]),input,select,textarea,[tabindex="0"]',
         );
         if (!nodes?.length) return;
         const first = nodes[0],
@@ -72,7 +75,7 @@ export function Modal({
           <h2 id="dialog-title" className="text-xl font-semibold">
             {title}
           </h2>
-          <button aria-label="Close dialog" className={button} onClick={close}>
+          <button aria-label={closeLabel} className={button} onClick={close}>
             <Icon name="close" />
           </button>
         </div>

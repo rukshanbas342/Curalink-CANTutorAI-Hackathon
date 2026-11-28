@@ -2,6 +2,54 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "DM Sans", sans-serif;
+  /* DM Sans has no Gurmukhi or Devanagari glyphs; the system fonts listed next cover them. */
+  --font-sans:
+    "DM Sans", "Noto Sans Gurmukhi", "Gurmukhi MN", "Mukta Mahee", "Noto Sans Devanagari",
+    "Kohinoor Devanagari", "Nirmala UI", system-ui, sans-serif;
   --breakpoint-md: 50rem;
+}
+
+@layer base {
+  /* One visible focus style for every interactive element (keyboard users only). */
+  :focus-visible {
+    outline: 3px solid #0f766e;
+    outline-offset: 2px;
+  }
+  /* Indic scripts need extra line height so vowel signs above and below aren't clipped. */
+  :lang(pa),
+  :lang(hi) {
+    line-height: 1.7;
+  }
+}
+
+/* Voice OS listening waveform. */
+@keyframes curalink-wave {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.curalink-wave-bar {
+  animation: curalink-wave 1s ease-in-out infinite;
+  transform-origin: center;
+}
+@keyframes curalink-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(15 118 110 / 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 18px rgb(15 118 110 / 0);
+  }
+}
+.curalink-pulse {
+  animation: curalink-pulse 1.4s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .curalink-wave-bar,
+  .curalink-pulse {
+    animation: none;
+  }
 }

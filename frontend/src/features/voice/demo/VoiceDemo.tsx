@@ -26,14 +26,14 @@ function VoiceDemo() {
           Fictional data. Booking is simulated in memory. Use Chrome or Safari for the microphone.
         </p>
         <div className="flex flex-wrap gap-2 mt-4">
-          {(["en", "fr"] as const).map((l) => (
+          {(["en", "fr", "ta"] as const).map((l) => (
             <button
               key={l}
               aria-pressed={language === l}
               onClick={() => setLanguage(l)}
               className={`${button} ${language === l ? "bg-teal-800 text-white" : "border border-slate-300"}`}
             >
-              {l === "en" ? "English" : "Français"}
+              {{ en: "English", fr: "Français", ta: "தமிழ் (Tamil)" }[l]}
             </button>
           ))}
           <button

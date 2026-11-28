@@ -1,9 +1,9 @@
 // Everything the assistant says or shows, per language.
-// The French text is a draft: it must be reviewed by a fluent speaker before the demo.
+// The French and Tamil text are drafts: each must be reviewed by a fluent speaker before the demo.
 import type { VoiceLanguage, VoiceStatus } from "./types.ts";
 
-const options = (labels: string[]) =>
-  labels.map((label, i) => `option ${i + 1}, ${label}`).join("; ");
+const options = (labels: string[], word = "option") =>
+  labels.map((label, i) => `${word} ${i + 1}, ${label}`).join("; ");
 
 export const STRINGS = {
   en: {
@@ -151,6 +151,82 @@ export const STRINGS = {
         idle: "Désolé, je n’ai pas compris. Vous pouvez dire « Lis mes instructions de suivi », « Répète plus lentement » ou « Réserve ce rendez-vous ».",
         choosing: "Désolé, je n’ai pas compris. Dites le numéro de l’option, ou « annuler ».",
         confirming: "Désolé, je n’ai pas compris. Dites « confirmer », « changer » ou « annuler ».",
+      },
+    },
+  },
+  ta: {
+    locale: "ta-IN",
+    ui: {
+      title: "குரல் உதவியாளர்",
+      listen: "பேசுங்கள்",
+      stopListening: "கேட்பதை நிறுத்து",
+      stop: "நிறுத்து",
+      readFollowUp: "எனது பின்தொடர் வழிமுறைகளைப் படி",
+      repeatSlowly: "மெதுவாக மீண்டும் சொல்",
+      book: "அந்தச் சந்திப்பை முன்பதிவு செய்",
+      confirm: "உறுதிசெய்து அனுப்பு",
+      change: "நேரத்தை மாற்று",
+      cancel: "ரத்து செய்",
+      send: "அனுப்பு",
+      inputLabel: "கோரிக்கையைத் தட்டச்சு செய்யுங்கள் அல்லது சொல்லுங்கள்",
+      inputHint: "Mac-இல் VoiceOS இருந்தால், இந்தப் பெட்டியில் கிளிக் செய்து fn-ஐ அழுத்திப் பிடித்துப் பேசுங்கள்.",
+      youSaid: "நீங்கள் சொன்னது",
+      confirmTitle: "உங்கள் கோரிக்கையைச் சரிபாருங்கள்",
+      clinician: "மருத்துவர்",
+      clinic: "கிளினிக்",
+      when: "தேதி, நேரம், நேர மண்டலம்",
+      status: {
+        idle: "தயார்",
+        listening: "கேட்கிறது…",
+        processing: "செயலாக்குகிறது…",
+        speaking: "பேசுகிறது…",
+        "mic-denied": "மைக்ரோஃபோன் தடுக்கப்பட்டது",
+        error: "ஏதோ தவறு நடந்தது",
+      } satisfies Record<VoiceStatus, string>,
+      micDenied:
+        "மைக்ரோஃபோன் அணுகல் தடுக்கப்பட்டுள்ளது. உலாவி அமைப்புகளில் அனுமதிக்கவும், அல்லது தட்டச்சு செய்யவும் அல்லது பொத்தான்களைப் பயன்படுத்தவும்.",
+      noMic: "இந்த உலாவியில் குரல் உள்ளீடு கிடைக்கவில்லை. தட்டச்சு செய்யவும் அல்லது பொத்தான்களைப் பயன்படுத்தவும்.",
+      noSpeech: "எதுவும் கேட்கவில்லை. மீண்டும் முயற்சிக்கவும்.",
+      micError: "மைக்ரோஃபோன் எதிர்பாராமல் நின்றுவிட்டது. மீண்டும் முயற்சிக்கவும் அல்லது தட்டச்சு செய்யவும்.",
+      disclaimer:
+        "சந்திப்புக் கோரிக்கையை மட்டுமே அனுப்பும். இது தொடர்ந்து கண்காணிக்கப்படுவதில்லை, அவசர சேவையும் அல்ல: அவசரநிலையில் 911-ஐ அழைக்கவும்.",
+    },
+    prompts: {
+      welcome:
+        "“எனது பின்தொடர் வழிமுறைகளைப் படி” என்று சொல்லுங்கள், அல்லது கீழே உள்ள பொத்தான்களைப் பயன்படுத்துங்கள்.",
+      noFollowUp:
+        "இந்த வெளியேற்றச் சுருக்கத்தில் பின்தொடர் வழிமுறைகள் இல்லை. உங்கள் சிகிச்சைக் குழுவைத் தொடர்பு கொள்ளுங்கள்.",
+      chooseSection: (labels: string[]) =>
+        `${labels.length} பின்தொடர் பகுதிகள் உள்ளன: ${options(labels, "விருப்பம்")}. எது வேண்டும்? விருப்ப எண்ணைச் சொல்லுங்கள்.`,
+      notTranslated: (title: string) =>
+        `“${title}” இன்னும் தமிழில் சரிபார்க்கப்படவில்லை. இதோ ஆங்கிலப் பதிப்பு.`,
+      sectionUnavailable: "இந்தப் பகுதியை உரக்கப் படிக்க முடியாது. உங்கள் சிகிச்சைக் குழுவிடம் கேளுங்கள்.",
+      nothingToRepeat:
+        "மீண்டும் சொல்ல இன்னும் எதுவும் இல்லை. “எனது பின்தொடர் வழிமுறைகளைப் படி” என்று சொல்லுங்கள்.",
+      chooseClinician: (labels: string[]) =>
+        `எந்த மருத்துவரிடம் முன்பதிவு செய்ய வேண்டும்? ${options(labels, "விருப்பம்")}. விருப்ப எண்ணைச் சொல்லுங்கள்.`,
+      noClinician:
+        "இந்தப் பின்தொடர்விற்கு மருத்துவர் குறிப்பிடப்படவில்லை. முன்பதிவு செய்ய உங்கள் கிளினிக்கை அழைக்கவும்.",
+      loadingSlots: (name: string) => `${name} அவர்களின் கிடைக்கும் நேரங்களைச் சரிபார்க்கிறேன்.`,
+      slotsFailed:
+        "கிடைக்கும் நேரங்களை ஏற்ற முடியவில்லை. எதுவும் முன்பதிவு செய்யப்படவில்லை. மீண்டும் முயற்சிக்கவும்.",
+      noSlots: (name: string, clinic: string) =>
+        `${clinic}-இல் ${name} அவர்களிடம் கிடைக்கும் நேரம் இல்லை. கிளினிக்கை அழைக்கவும்.`,
+      offerSlots: (labels: string[]) =>
+        `கிடைக்கும் நேரங்கள்: ${options(labels, "விருப்பம்")}. விருப்ப எண்ணைச் சொல்லுங்கள்.`,
+      confirm: (name: string, clinic: string, when: string) =>
+        `உங்கள் சந்திப்புக் கோரிக்கையைச் சரிபாருங்கள்: ${name}, ${clinic}, ${when}. அனுப்ப “உறுதி” என்றும், வேறு நேரம் தேர்ந்தெடுக்க “மாற்று” என்றும், அல்லது “ரத்து” என்றும் சொல்லுங்கள்.`,
+      sending: "உங்கள் கோரிக்கையை அனுப்புகிறேன்.",
+      sent: "உங்கள் கோரிக்கை அனுப்பப்பட்டது.",
+      slotTaken: "மன்னிக்கவும், அந்த நேரம் இப்போது கிடைக்கவில்லை.",
+      bookFailed:
+        "உங்கள் கோரிக்கையை அனுப்ப முடியவில்லை. எதுவும் முன்பதிவு செய்யப்படவில்லை. மீண்டும் முயற்சிக்க “உறுதி” என்றும், அல்லது “ரத்து” என்றும் சொல்லுங்கள்.",
+      cancelled: "ரத்து செய்யப்பட்டது. எதுவும் அனுப்பப்படவில்லை.",
+      invalidChoice: (count: number) => `1 முதல் ${count} வரை ஒரு விருப்பத்தைத் தேர்ந்தெடுக்கவும்.`,
+      notUnderstood: {
+        idle: "மன்னிக்கவும், புரியவில்லை. “எனது பின்தொடர் வழிமுறைகளைப் படி”, “மெதுவாக மீண்டும் சொல்” அல்லது “அந்தச் சந்திப்பை முன்பதிவு செய்” என்று சொல்லலாம்.",
+        choosing: "மன்னிக்கவும், புரியவில்லை. விருப்ப எண்ணை அல்லது “ரத்து” என்று சொல்லுங்கள்.",
+        confirming: "மன்னிக்கவும், புரியவில்லை. “உறுதி”, “மாற்று” அல்லது “ரத்து” என்று சொல்லுங்கள்.",
       },
     },
   },

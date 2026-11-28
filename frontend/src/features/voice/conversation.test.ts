@@ -274,6 +274,57 @@ describe("booking", () => {
   });
 });
 
+describe("Tamil", () => {
+  const cases: [string, string][] = [
+    ["எனது பின்தொடர் வழிமுறைகளைப் படியுங்கள்", "read"],
+    ["மெதுவாக மீண்டும் சொல்லுங்கள்", "repeat"],
+    ["அந்தச் சந்திப்பை முன்பதிவு செய்யுங்கள்", "book"],
+    ["appointment book pannunga", "book"],
+    ["உறுதி", "confirm"],
+    ["ஆம், அனுப்புங்கள்", "confirm"],
+    ["நேரத்தை மாற்றுங்கள்", "change"],
+    ["ரத்து செய்", "cancel"],
+  ];
+  for (const [text, type] of cases)
+    test(`"${text}" -> ${type}`, () => assert.equal(parseIntent(text).type, type));
+
+  test("Tamil ordinals", () => {
+    assert.deepEqual(parseIntent("முதலாவது"), { type: "choose", index: 1 });
+    assert.deepEqual(parseIntent("இரண்டாவது நேரம்"), { type: "choose", index: 2 });
+  });
+
+  test("'don't send' in Tamil is never a confirm", () => {
+    assert.notEqual(parseIntent("அனுப்ப வேண்டாம்").type, "confirm");
+    assert.notEqual(parseIntent("அனுப்பக் கூடாது").type, "confirm");
+  });
+
+  test("reads the Tamil text verbatim and reads back the date in Tamil", () => {
+    const s = session("ta");
+    assert.equal(s.spoken(s.send("எனது பின்தொடர் வழிமுறைகளைப் படி")), followUp.body.ta);
+    s.send("அந்தச் சந்திப்பை முன்பதிவு செய்");
+    s.send({ type: "slotsLoaded", clinicianId: "dr-chen", slots: sampleSlots });
+    const readback = s.spoken(s.send("முதலாவது"));
+    assert.equal(s.state.phase, "confirming");
+    for (const part of ["Dr. Sarah Chen", "டிசம்பர்", "2026"])
+      assert.ok(readback.includes(part), `missing "${part}" in: ${readback}`);
+    const book = s.send("உறுதி").filter((e) => e.type === "book");
+    assert.equal(book.length, 1);
+    assert.equal(
+      s.spoken(s.send({ type: "bookResult", result: { ok: true } })),
+      "உங்கள் கோரிக்கை அனுப்பப்பட்டது.",
+    );
+  });
+
+  test("an English-only section in Tamil mode says so, then reads the English", () => {
+    const warning = sampleDocument.sections.find((x) => x.id === "warning-signs")!;
+    const s = session("ta", { ...sampleDocument, sections: [{ ...warning, kind: "follow-up" }] });
+    const speak = s.send("படி").find((e) => e.type === "speak");
+    assert.ok(speak && speak.type === "speak");
+    assert.equal(speak.utterances[0].lang, "ta");
+    assert.deepEqual(speak.utterances[1], { text: warning.body.en, lang: "en" });
+  });
+});
+
 test("long text is split at sentence ends, short text is kept whole", () => {
   assert.deepEqual(splitSentences("Book at 10:30 a.m. Eastern Time."), [
     "Book at 10:30 a.m. Eastern Time.",

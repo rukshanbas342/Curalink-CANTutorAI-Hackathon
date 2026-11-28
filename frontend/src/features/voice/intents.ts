@@ -1,19 +1,36 @@
-// Turns a transcript into an intent with simple keyword rules (English and French).
-// No AI is involved, so behaviour is predictable and testable.
+// Turns a transcript into an intent with simple keyword rules (English, French and Tamil).
+// No AI is involved, so behaviour is predictable and testable. All languages are checked
+// together, so mixed speech ("appointment book pannunga") also works.
 import type { Intent } from "./types.ts";
 
-/** Lowercase, strip accents and punctuation: "Répète, s'il-te-plaît!" -> "repete s il te plait". */
+/**
+ * Lowercase, strip Latin accents and punctuation, keep letters of every script:
+ * "Répète, s'il-te-plaît!" -> "repete s il te plait". Tamil vowel signs are kept.
+ */
 export function normalize(text: string): string {
   return text
     .toLowerCase()
     .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/(\p{Script=Latin})\p{M}+/gu, "$1")
+    .replace(/[^\p{L}\p{N}\p{M}]+/gu, " ")
     .trim();
 }
 
+// Latin-script keywords match whole words or phrases. Tamil keywords match the start of a
+// word, because Tamil adds suffixes: "படி" (read) also matches "படியுங்கள்" (please read).
 const KEYWORDS = {
-  change: ["change", "changer", "different", "another", "other time", "autre", "modifier"],
+  change: [
+    "change",
+    "changer",
+    "different",
+    "another",
+    "other time",
+    "autre",
+    "modifier",
+    "மாற்று",
+    "மாத்து",
+    "வேறு",
+  ],
   cancel: [
     "cancel",
     "stop",
@@ -25,6 +42,10 @@ const KEYWORDS = {
     "non",
     "arrete",
     "arreter",
+    "ரத்து",
+    "வேண்டாம்",
+    "இல்லை",
+    "நிறுத்து",
   ],
   confirm: [
     "confirm",
@@ -36,14 +57,41 @@ const KEYWORDS = {
     "envoie",
     "envoyer",
     "d accord",
+    "ஆம்",
+    "ஆமா",
+    "உறுதி",
+    "சரி",
+    "அனுப்பு",
   ],
-  repeat: ["repeat", "again", "slower", "slowly", "repete", "repeter", "encore", "lentement"],
-  read: ["read", "instructions", "lis", "lire", "lisez", "consignes"],
-  book: ["book", "schedule", "appointment", "reserve", "reserver", "rendez vous"],
+  repeat: [
+    "repeat",
+    "again",
+    "slower",
+    "slowly",
+    "repete",
+    "repeter",
+    "encore",
+    "lentement",
+    "மீண்டும்",
+    "மறுபடி",
+    "மெதுவா",
+  ],
+  read: ["read", "instructions", "lis", "lire", "lisez", "consignes", "படி", "வாசி", "வழிமுறை"],
+  book: [
+    "book",
+    "schedule",
+    "appointment",
+    "reserve",
+    "reserver",
+    "rendez vous",
+    "முன்பதிவு",
+    "பதிவு",
+    "சந்திப்பு",
+  ],
 };
 
-// Any of these blocks a confirmation, e.g. "don't send" or "n'envoie pas".
-const NEGATIONS = ["don t", "do not", "not", "never", "ne", "n", "pas"];
+// Any of these blocks a confirmation, e.g. "don't send", "n'envoie pas", "அனுப்பக் கூடாது".
+const NEGATIONS = ["don t", "do not", "not", "never", "ne", "n", "pas", "கூடாது", "மாட்டேன்", "வேண்டாம்"];
 
 const NUMBERS: Record<string, number> = {
   "1": 1,
@@ -80,19 +128,47 @@ const NUMBERS: Record<string, number> = {
   sixieme: 6,
 };
 
+// Tamil number stems: ஒன்று/ஒன்றாவது, முதல்/முதலாவது, இரண்டு/ரெண்டு/இரண்டாவது, ...
+const TAMIL_NUMBERS: [string, number][] = [
+  ["ஒன்ற", 1],
+  ["முதல", 1],
+  ["இரண்ட", 2],
+  ["ரெண்ட", 2],
+  ["மூன்ற", 3],
+  ["நான்க", 4],
+  ["நாலு", 4],
+  ["ஐந்த", 5],
+  ["அஞ்சு", 5],
+];
+
+const isLatin = (word: string) => /^[\p{Script=Latin}\p{N} ]+$/u.test(word);
+const prepare = (words: string[]) => words.map(normalize);
+const LISTS = Object.fromEntries(
+  Object.entries(KEYWORDS).map(([k, v]) => [k, prepare(v)]),
+) as Record<keyof typeof KEYWORDS, string[]>;
+const NEGATION_LIST = prepare(NEGATIONS);
+const TAMIL_NUMBER_LIST = TAMIL_NUMBERS.map(([stem, n]) => [normalize(stem), n] as const);
+
 export function parseIntent(text: string): Intent {
   const t = normalize(text);
-  const padded = ` ${t} `;
-  const has = (words: string[]) => words.some((w) => padded.includes(` ${w} `));
   if (!t) return { type: "unknown", text };
-  if (has(KEYWORDS.change)) return { type: "change" };
-  if (has(KEYWORDS.cancel)) return { type: "cancel" };
-  if (has(KEYWORDS.confirm) && !has(NEGATIONS)) return { type: "confirm" };
-  if (has(KEYWORDS.repeat)) return { type: "repeat" };
-  if (has(KEYWORDS.read)) return { type: "read" };
-  if (has(KEYWORDS.book)) return { type: "book" };
-  const number = t.split(" ").find((word) => word in NUMBERS);
-  if (number) return { type: "choose", index: NUMBERS[number] };
+  const padded = ` ${t} `;
+  const tokens = t.split(" ");
+  const has = (words: string[]) =>
+    words.some((w) =>
+      isLatin(w) ? padded.includes(` ${w} `) : tokens.some((token) => token.startsWith(w)),
+    );
+  if (has(LISTS.change)) return { type: "change" };
+  if (has(LISTS.cancel)) return { type: "cancel" };
+  if (has(LISTS.confirm) && !has(NEGATION_LIST)) return { type: "confirm" };
+  if (has(LISTS.repeat)) return { type: "repeat" };
+  if (has(LISTS.read)) return { type: "read" };
+  if (has(LISTS.book)) return { type: "book" };
+  for (const token of tokens) {
+    if (token in NUMBERS) return { type: "choose", index: NUMBERS[token] };
+    const tamil = TAMIL_NUMBER_LIST.find(([stem]) => token.startsWith(stem));
+    if (tamil) return { type: "choose", index: tamil[1] };
+  }
   return { type: "unknown", text };
 }
 

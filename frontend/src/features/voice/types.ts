@@ -1,6 +1,6 @@
 // Public types for the voice assistant. Align these with docs/backend-contract.md once it exists.
 
-export type VoiceLanguage = "en" | "fr";
+export type VoiceLanguage = "en" | "fr" | "ta";
 
 /** Clinician-reviewed text per language. Leave a language out until its translation is reviewed. */
 export type LocalizedText = Partial<Record<VoiceLanguage, string>>;

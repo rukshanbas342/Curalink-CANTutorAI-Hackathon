@@ -6,6 +6,9 @@ import { listAlerts, saveCheckIn } from './store'
 import { speak } from './audio'
 import { clinician, formatWhen, isTaken, patient, phrases, saveRequest, sections, slots } from './followup'
 import manifest from './voiceos.integration.json'
+import { confirmAction, loadLocalKeys } from './runtime'
+
+loadLocalKeys()
 
 const server = new McpServer({ name: 'curalink', version: manifest.version })
 
@@ -13,6 +16,30 @@ const meta = (name: string) => {
   const tool = manifest.tools.find((t) => t.name === name)!
   return { title: tool.title, description: tool.description }
 }
+
+// Attach the manifest's parameter descriptions to a tool's schema, so the agent still gets them
+// when VoiceOS connects with a launch command and never reads the manifest.
+const describe = <T extends Record<string, z.ZodType>>(tool: string, shape: T): T => {
+  const props: Record<string, { description?: string }> =
+    manifest.tools.find((t) => t.name === tool)!.inputSchema.properties ?? {}
+  return Object.fromEntries(
+    Object.entries(shape).map(([key, type]) => [key, props[key]?.description ? type.describe(props[key].description!) : type]),
+  ) as T
+}
+
+const notConfirmed = () =>
+  reply(
+    {
+      sent: false,
+      saved: false,
+      reason: 'not_confirmed',
+      agent_rules: 'Nothing was sent or saved because the patient did not confirm. Say so, and do not retry unless they ask.',
+    },
+    [
+      { type: 'header', title: 'Not sent', icon: 'x' },
+      { type: 'badges', items: [{ text: 'Not confirmed', tone: 'neutral' }] },
+    ],
+  )
 
 // Data goes to the agent; the card under _voiceos_glance is shown to the user.
 const reply = (data: object, blocks: object[]) => ({
@@ -24,7 +51,7 @@ const answer = z.enum(['yes', 'no', 'unsure'])
 
 server.registerTool(
   'get_checkin',
-  { ...meta('get_checkin'), inputSchema: { patient_id: patientId.optional() } },
+  { ...meta('get_checkin'), inputSchema: describe('get_checkin', { patient_id: patientId.optional() }) },
   async ({ patient_id = 'A' }) => {
     const p = patients[patient_id]
     const { questions, emergency } = script[p.language]
@@ -53,16 +80,22 @@ server.registerTool(
   'submit_checkin',
   {
     ...meta('submit_checkin'),
-    inputSchema: {
+    inputSchema: describe('submit_checkin', {
       patient_id: patientId,
       adherence: z.enum(['taken', 'missed', 'unsure']),
       dizziness: answer,
       chest_pain_or_breathing: answer,
       patient_words: z.string().trim().min(1).max(2000),
       english_summary: z.string().trim().min(1).max(1000),
-    },
+    }),
   },
   async (input) => {
+    const approved = await confirmAction(
+      'CuraLink: save check-in?',
+      `${patients[input.patient_id].name}\nMedication: ${input.adherence}\nDizziness: ${input.dizziness}\nChest pain or breathing: ${input.chest_pain_or_breathing}\nYour words: ${input.patient_words.slice(0, 300)}`,
+      'Save check-in',
+    )
+    if (!approved) return notConfirmed()
     const record = saveCheckIn(input)
     const p = patients[record.patient_id]
     const { saved, emergency } = script[p.language]
@@ -133,11 +166,11 @@ server.registerTool(
   'read_follow_up',
   {
     ...meta('read_follow_up'),
-    inputSchema: {
+    inputSchema: describe('read_follow_up', {
       section: z.enum(['follow-up', 'medications', 'warning-signs']).optional(),
       language: language.optional(),
       slow: z.boolean().optional(),
-    },
+    }),
   },
   async ({ section = 'follow-up', language: lang = patient.preferredLanguage, slow = false }) => {
     const s = sections[section]
@@ -179,7 +212,7 @@ server.registerTool(
 
 server.registerTool(
   'list_appointment_slots',
-  { ...meta('list_appointment_slots'), inputSchema: { language: language.optional() } },
+  { ...meta('list_appointment_slots'), inputSchema: describe('list_appointment_slots', { language: language.optional() }) },
   async ({ language: lang = patient.preferredLanguage }) => {
     const options = slots.map((s, i) => ({
       option: i + 1,
@@ -217,7 +250,7 @@ server.registerTool(
   'request_appointment',
   {
     ...meta('request_appointment'),
-    inputSchema: { slot_id: z.enum(['slot-1', 'slot-2']), language: language.optional() },
+    inputSchema: describe('request_appointment', { slot_id: z.enum(['slot-1', 'slot-2']), language: language.optional() }),
   },
   async ({ slot_id, language: lang = patient.preferredLanguage }) => {
     const slot = slots.find((s) => s.id === slot_id)!
@@ -237,6 +270,14 @@ server.registerTool(
         ],
       )
     }
+    const approved = await confirmAction(
+      'CuraLink: request this appointment?',
+      `${clinician.name}\n${clinician.clinic}\n${formatWhen(slot.start, lang)}\n${clinician.timeZone}\n\nSends a request only. The clinic confirms the appointment.`,
+      'Send request',
+    )
+    if (!approved) return notConfirmed()
+    // The slot may have been taken while the dialog was open.
+    if (isTaken(slot_id)) throw new Error('That time is no longer available. Nothing was sent. List the times again.')
     const saved = saveRequest(slot_id, lang)
     const audio = await speak(phrases[lang].sent, lang)
     return reply(

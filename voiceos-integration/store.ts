@@ -3,6 +3,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { PatientId } from './mock'
+import { ROOT } from './runtime'
 
 export type Adherence = 'taken' | 'missed' | 'unsure'
 export type Answer = 'yes' | 'no' | 'unsure'
@@ -25,7 +26,7 @@ export type CheckIn = CheckInInput & {
   reasons: string[]
 }
 
-const file = process.env.CURALINK_DATA_FILE || join(import.meta.dir, 'data', 'checkins.json')
+const file = process.env.CURALINK_DATA_FILE || join(ROOT, 'data', 'checkins.json')
 
 // DEMO RULES: placeholders until the medical science teammate approves them.
 // Rules read only the structured answers, never the AI-written summary.

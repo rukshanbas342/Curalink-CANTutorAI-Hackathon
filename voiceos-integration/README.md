@@ -15,6 +15,20 @@ $BUN verify.ts
 Settings -> Agent Mode -> Integrations -> Install from folder -> choose this folder
 (menu names may differ by version). Press Reload after editing files.
 
+## If your VoiceOS has no "Install from folder"
+
+Use the Node build instead (needs `node` installed):
+
+```sh
+$BUN build server.ts --target=node --outfile dist/server.mjs
+```
+
+In VoiceOS: **Apps -> Custom -> Create**, then paste `node <full path to>/voiceos-integration/dist/server.mjs`.
+VoiceOS ignores the manifest this way, so the Node build asks for booking and check-in approval in a
+macOS dialog (nothing is sent without a click) and reads the ElevenLabs key from
+`frontend/.env.local`. The quick voice phrases (intents) are not available. Rebuild after editing,
+then reconnect. Test with `bun run verify:custom`.
+
 ## Voice test (hold option + control)
 | Language | Say |
 |---|---|

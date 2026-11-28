@@ -53,7 +53,7 @@ async function elevenLabs(text: string, key: string, slow: boolean): Promise<Buf
 function macVoice(lang: Lang): string | null {
   if (!installedVoices) {
     try {
-      installedVoices = execFileSync('say', ['-v', '?'], { encoding: 'utf8', timeout: 5000 })
+      installedVoices = execFileSync('/usr/bin/say', ['-v', '?'], { encoding: 'utf8', timeout: 5000 })
         .split('\n')
         .map((line) => line.split(/\s{2,}/)[0]?.trim())
         .filter(Boolean)
@@ -77,7 +77,7 @@ export async function speak(text: string, lang: Lang, slow = false): Promise<{ a
       audioDir ??= mkdtempSync(join(tmpdir(), 'curalink-audio-'))
       const file = join(audioDir, `speech-${Date.now()}.mp3`)
       writeFileSync(file, mp3)
-      player = spawn('afplay', [file], { stdio: 'ignore' })
+      player = spawn('/usr/bin/afplay', [file], { stdio: 'ignore' })
       return { audio: 'elevenlabs' }
     } catch (error) {
       note = (error as Error).message
@@ -90,6 +90,6 @@ export async function speak(text: string, lang: Lang, slow = false): Promise<{ a
       audio: 'none',
       note: note ?? `No ${lang} voice on this Mac. Add an ElevenLabs API key in the CuraLink integration settings.`,
     }
-  player = spawn('say', ['-v', voice, '-r', slow ? '140' : '185', text], { stdio: 'ignore' })
+  player = spawn('/usr/bin/say', ['-v', voice, '-r', slow ? '140' : '185', text], { stdio: 'ignore' })
   return { audio: 'mac-voice', note }
 }

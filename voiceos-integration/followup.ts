@@ -3,6 +3,7 @@
 // DRAFT TRANSLATIONS: French and Tamil text are unreviewed and must be approved before the demo.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { ROOT } from './runtime'
 
 export type Lang = 'ta' | 'en' | 'fr'
 export const LOCALE: Record<Lang, string> = { en: 'en-CA', fr: 'fr-CA', ta: 'ta-IN' }
@@ -93,7 +94,7 @@ export type AppointmentRequest = {
   requested_at: string
 }
 
-const file = process.env.CURALINK_REQUESTS_FILE || join(import.meta.dir, 'data', 'appointment-requests.json')
+const file = process.env.CURALINK_REQUESTS_FILE || join(ROOT, 'data', 'appointment-requests.json')
 
 export function listRequests(): AppointmentRequest[] {
   return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : []

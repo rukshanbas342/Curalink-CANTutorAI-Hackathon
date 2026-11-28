@@ -21,7 +21,8 @@ function DoctorPortrait({
   className?: string;
 }) {
   const [failed, setFailed] = useState(false);
-  return failed ? (
+  // No photo, or it failed to load: show the illustrated placeholder.
+  return failed || !image ? (
     <span className={`flex items-center justify-center bg-[#d5eeea] text-teal-900 ${className}`}>
       <svg viewBox="0 0 80 80" className="w-full h-full" role="img" aria-label={alt}>
         <circle cx="40" cy="28" r="14" fill="#76b5aa" />

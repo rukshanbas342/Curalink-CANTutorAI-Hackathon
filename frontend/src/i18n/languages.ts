@@ -10,7 +10,7 @@
 //   3. Register it in messages/index.ts.
 // TypeScript reports any key the new file is missing.
 
-export type InterfaceLanguage = "en" | "fr" | "es" | "pa" | "hi";
+export type InterfaceLanguage = "en" | "fr" | "es" | "pa" | "hi" | "ta";
 
 export type LanguageInfo = {
   code: string;
@@ -55,6 +55,7 @@ export const INTERFACE_LANGUAGES: Record<InterfaceLanguage, LanguageInfo> = {
     dir: "ltr",
   },
   hi: { code: "hi", englishName: "Hindi", nativeName: "हिन्दी", speechLocale: "hi-IN", dir: "ltr" },
+  ta: { code: "ta", englishName: "Tamil", nativeName: "தமிழ்", speechLocale: "ta-IN", dir: "ltr" },
 };
 
 export const INTERFACE_LANGUAGE_CODES = Object.keys(INTERFACE_LANGUAGES) as InterfaceLanguage[];

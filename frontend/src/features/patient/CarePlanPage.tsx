@@ -1,6 +1,7 @@
 import { Icon } from "../../components/Icon";
 import { button, panel } from "../../components/ui";
 import { useI18n } from "../../i18n/I18nProvider";
+import { TrustedResources } from "./TrustedResources";
 
 export function CarePlanPage({
   onStartCheckin,
@@ -60,6 +61,7 @@ export function CarePlanPage({
           {t("plan.tryCheckin")}
         </button>
       </aside>
+      <TrustedResources />
     </div>
   );
 }

@@ -6,6 +6,9 @@ import { DoctorWorkspace } from "./features/doctor/DoctorWorkspace";
 import { PatientExperience } from "./features/patient/PatientExperience";
 import type { Patient, Role } from "./types";
 
+/** The fictional patient shown in the signed-out patient demo. Matched by name, not list order. */
+const DEMO_PATIENT = "Margaret Wilson";
+
 export default function App() {
   const [role, setRole] = useState<Role>("Patient");
   const [patients, setPatients] = useState<Patient[]>(() => {
@@ -16,8 +19,11 @@ export default function App() {
     }
   });
   const [logs, setLogs] = useState<string[]>([]);
-  const [resolved, setResolved] = useState(false);
-  const [taken, setTaken] = useState(() => patients[0].adherence === 100);
+  // Patients whose latest check-in a clinician acknowledged, by name (one entry per patient).
+  const [reviewed, setReviewed] = useState<string[]>([]);
+  const [taken, setTaken] = useState(
+    () => patients.find((p) => p.name === DEMO_PATIENT)?.adherence === 100,
+  );
   useEffect(() => {
     try {
       localStorage.setItem("voiceos-patients", JSON.stringify(patients));
@@ -25,9 +31,11 @@ export default function App() {
       /* Storage can be unavailable in private browsing. */
     }
   }, [patients]);
+  const updatePatient = (name: string, change: Partial<Patient>) =>
+    setPatients((ps) => ps.map((p) => (p.name === name ? { ...p, ...change } : p)));
   const recordMedication = () => {
     setTaken(!taken);
-    setPatients((ps) => ps.map((p, i) => (i === 0 ? { ...p, adherence: taken ? 67 : 100 } : p)));
+    updatePatient(DEMO_PATIENT, { adherence: taken ? 67 : 100 });
   };
   const switchRole = (next: Role) => {
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
@@ -38,17 +46,18 @@ export default function App() {
       <PatientExperience
         taken={taken}
         onMedication={recordMedication}
-        reviewed={resolved}
+        reviewed={reviewed.includes(DEMO_PATIENT)}
         onRoleChange={switchRole}
         onCheckIn={(concern) => {
           const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
           setLogs((l) => [
-            `${time} · Margaret Wilson · Patient check-in: ${concern ? "increased breathlessness — clinical review needed" : "breathing same or better"}`,
+            `${time} · ${DEMO_PATIENT} · Patient check-in: ${concern ? "increased breathlessness — clinical review needed" : "breathing same or better"}`,
             ...l,
           ]);
           if (concern) {
-            setResolved(false);
-            setPatients((ps) => ps.map((p, i) => (i === 0 ? { ...p, risk: "High risk" } : p)));
+            // A new concern needs a new review, for this patient only.
+            setReviewed((r) => r.filter((name) => name !== DEMO_PATIENT));
+            updatePatient(DEMO_PATIENT, { risk: "High risk" });
           }
         }}
       />
@@ -61,8 +70,8 @@ export default function App() {
       setLogs={setLogs}
       taken={taken}
       recordMedication={recordMedication}
-      resolved={resolved}
-      setResolved={setResolved}
+      reviewed={reviewed}
+      onReview={(name) => setReviewed((r) => (r.includes(name) ? r : [...r, name]))}
       onRoleChange={switchRole}
     />
   );

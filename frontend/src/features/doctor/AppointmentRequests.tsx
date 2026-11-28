@@ -7,6 +7,7 @@ import { Icon } from "../../components/Icon";
 import { button, panel } from "../../components/ui";
 import { formatAppointment } from "../../lib/appointmentService";
 import { useDemoAccount } from "../../lib/demoAccount";
+import { useLiveRefresh } from "../../lib/useLiveRefresh";
 import { supabase } from "../../lib/supabase";
 import { rpc, type AppointmentRequestRow } from "../../lib/supabaseAppointmentService";
 
@@ -27,22 +28,31 @@ export function AppointmentRequests() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const load = useCallback(async () => {
-    if (!supabase || !clinician) return setRows([]);
-    setLoading(true);
-    setError("");
-    try {
-      setRows(await rpc<AppointmentRequestRow[]>(supabase, "list_my_appointments"));
-    } catch {
-      setError("Could not load requests from the clinic system. Try Refresh.");
-    } finally {
-      setLoading(false);
-    }
-  }, [clinician?.id]);
+  /** `quiet` = background refresh: no loading state, and a failure keeps the current list. */
+  const load = useCallback(
+    async (quiet = false) => {
+      if (!supabase || !clinician) return setRows([]);
+      if (!quiet) {
+        setLoading(true);
+        setError("");
+      }
+      try {
+        setRows(await rpc<AppointmentRequestRow[]>(supabase, "list_my_appointments"));
+        if (quiet) setError("");
+      } catch {
+        if (!quiet) setError("Could not load requests from the clinic system. Try Refresh.");
+      } finally {
+        if (!quiet) setLoading(false);
+      }
+    },
+    [clinician?.id],
+  );
 
   useEffect(() => {
     load();
   }, [load]);
+  // New requests arrive from patients (website or VoiceOS): keep the list current.
+  useLiveRefresh(() => void load(true), { enabled: !!clinician });
 
   const decide = async (row: AppointmentRequestRow, action: "confirm" | "decline") => {
     if (!supabase) return;
@@ -86,7 +96,7 @@ export function AppointmentRequests() {
         </h2>
         {clinician && (
           <button
-            onClick={load}
+            onClick={() => void load()}
             disabled={loading}
             className={`${button} border border-slate-300 disabled:text-slate-400`}
           >

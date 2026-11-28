@@ -4,6 +4,7 @@ import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { CuraLinkLogo } from "../../components/CuraLinkLogo";
 import { Icon, type IconName } from "../../components/Icon";
 import { RoleSwitch } from "../../components/RoleSwitch";
+import { useDemoAccount } from "../../lib/demoAccount";
 import { button } from "../../components/ui";
 import { initialPatients } from "../../data/patients";
 import { callScript } from "../../data/scripts";
@@ -32,8 +33,8 @@ export function DoctorWorkspace({
   setLogs,
   taken,
   recordMedication,
-  resolved,
-  setResolved,
+  reviewed,
+  onReview,
   onRoleChange,
 }: {
   patients: Patient[];
@@ -42,10 +43,12 @@ export function DoctorWorkspace({
   setLogs: Dispatch<SetStateAction<string[]>>;
   taken: boolean;
   recordMedication: () => void;
-  resolved: boolean;
-  setResolved: (r: boolean) => void;
+  /** Names of patients whose latest check-in a clinician acknowledged (fictional demo). */
+  reviewed: string[];
+  onReview: (patientName: string) => void;
   onRoleChange: (role: Role) => void;
 }) {
+  const demo = useDemoAccount();
   const [view, setView] = useState("Overview");
   const [query, setQuery] = useState("");
   const [riskFilter, setRiskFilter] = useState("All patients");
@@ -133,7 +136,7 @@ export function DoctorWorkspace({
       </aside>
       <div className="lg:ml-[228px]">
         <header className="min-h-16 border-b border-[#e2e8e4] bg-white px-5 md:px-6 flex flex-wrap items-center justify-between gap-3 py-2">
-          <RoleSwitch role="Doctor" onChange={onRoleChange} />
+          {!demo.account && <RoleSwitch role="Doctor" onChange={onRoleChange} />}
           <div className="flex items-center gap-2 text-sm">
             <span className="font-semibold">CuraLink</span>
             <span className="hidden xl:inline text-slate-600">/ Maple Health</span>
@@ -248,7 +251,7 @@ export function DoctorWorkspace({
               setQuery={setQuery}
               riskFilter={riskFilter}
               setRiskFilter={setRiskFilter}
-              resolved={resolved}
+              resolved={reviewed.length > 0}
               go={go}
               onSelect={setSelected}
               onReviewHighRisk={() => {
@@ -311,7 +314,7 @@ export function DoctorWorkspace({
             go("Follow-up calls");
           }}
           onAcknowledge={() => {
-            setResolved(true);
+            onReview(selected.name);
             setSelected(null);
             setNotice("Review acknowledged in this session. No real provider was contacted.");
           }}

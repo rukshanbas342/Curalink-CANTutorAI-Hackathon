@@ -16,6 +16,10 @@ export const en = {
   "role.group": "Demo experience",
   "role.doctor": "Doctor view",
   "role.patient": "Patient view",
+  "role.demoBadge": "Fictional demo",
+  "update.title": "Appointment update",
+  "update.view": "View my appointments",
+  "update.announce": "Appointment update: {clinician}, {status}.",
   "lang.label": "Language",
   "lang.changed": "Language changed to English",
   "common.close": "Close",
@@ -91,6 +95,18 @@ export const en = {
     "Use the contact details on your real discharge paperwork for help. For sudden or severe breathing difficulty, call 911.",
   "plan.tryCheckin": "Start a health check-in",
   "plan.listen": "Listen to discharge summary",
+  "resources.title": "Trusted healthcare resources",
+  "resources.intro":
+    "Public websites your care team approved for you. They add to your discharge instructions but do not replace them.",
+  "resources.approvedBy": "Approved by {name} · demo",
+  "resources.open": "Open original site",
+  "resources.newTab": "(opens in a new tab)",
+  "resources.listen": "Listen",
+  "resources.stop": "Stop",
+  "resources.translationNote": "Automatic translation of this description, not yet reviewed.",
+  "resources.sourceLanguage": "The original websites may only be in English.",
+  "resources.analysisPending":
+    "Website check (Advance Labs): not run yet. Approval is a clinician’s judgement for your care, not a rating of the website.",
 
   // Health check-in
   "checkin.title": "Let’s take it one step at a time.",

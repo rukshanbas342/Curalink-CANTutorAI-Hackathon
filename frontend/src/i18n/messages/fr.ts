@@ -14,6 +14,10 @@ export const fr: Messages = {
   "role.group": "Expérience de démonstration",
   "role.doctor": "Vue médecin",
   "role.patient": "Vue patient",
+  "role.demoBadge": "Démo fictive",
+  "update.title": "Mise à jour du rendez-vous",
+  "update.view": "Voir mes rendez-vous",
+  "update.announce": "Mise à jour du rendez-vous : {clinician}, {status}.",
   "lang.label": "Langue",
   "lang.changed": "Langue changée : français",
   "common.close": "Fermer",
@@ -87,6 +91,18 @@ export const fr: Messages = {
     "Utilisez les coordonnées figurant sur vos vrais documents de sortie. En cas de difficulté respiratoire soudaine ou grave, composez le 911.",
   "plan.tryCheckin": "Commencer un suivi de santé",
   "plan.listen": "Écouter le résumé de sortie",
+  "resources.title": "Ressources de santé fiables",
+  "resources.intro":
+    "Sites publics approuvés pour vous par votre équipe soignante. Ils complètent vos consignes de sortie sans les remplacer.",
+  "resources.approvedBy": "Approuvé par {name} · démo",
+  "resources.open": "Ouvrir le site d’origine",
+  "resources.newTab": "(s’ouvre dans un nouvel onglet)",
+  "resources.listen": "Écouter",
+  "resources.stop": "Arrêter",
+  "resources.translationNote": "Traduction automatique de cette description, pas encore vérifiée.",
+  "resources.sourceLanguage": "Les sites d’origine peuvent n’être disponibles qu’en anglais.",
+  "resources.analysisPending":
+    "Vérification du site (Advance Labs) : pas encore effectuée. L’approbation est un jugement clinique pour vos soins, pas une note du site web.",
 
   "checkin.title": "Avançons une étape à la fois.",
   "checkin.intro":

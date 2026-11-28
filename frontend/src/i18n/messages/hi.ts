@@ -15,6 +15,10 @@ export const hi: Messages = {
   "role.group": "डेमो अनुभव",
   "role.doctor": "डॉक्टर व्यू",
   "role.patient": "मरीज़ व्यू",
+  "role.demoBadge": "काल्पनिक डेमो",
+  "update.title": "अपॉइंटमेंट अपडेट",
+  "update.view": "मेरे अपॉइंटमेंट देखें",
+  "update.announce": "अपॉइंटमेंट अपडेट: {clinician}, {status}।",
   "lang.label": "भाषा",
   "lang.changed": "भाषा हिन्दी में बदली गई",
   "common.close": "बंद करें",
@@ -80,6 +84,18 @@ export const hi: Messages = {
     "मदद के लिए अपने असली डिस्चार्ज कागज़ों पर दिए संपर्क विवरण का उपयोग करें। अचानक या गंभीर साँस की तकलीफ़ के लिए 911 पर कॉल करें।",
   "plan.tryCheckin": "स्वास्थ्य जाँच शुरू करें",
   "plan.listen": "डिस्चार्ज सारांश सुनें",
+  "resources.title": "भरोसेमंद स्वास्थ्य संसाधन",
+  "resources.intro":
+    "सार्वजनिक वेबसाइटें जिन्हें आपकी देखभाल टीम ने आपके लिए मंज़ूर किया है। ये आपके डिस्चार्ज निर्देशों के साथ हैं, उनकी जगह नहीं।",
+  "resources.approvedBy": "{name} द्वारा मंज़ूर · डेमो",
+  "resources.open": "मूल वेबसाइट खोलें",
+  "resources.newTab": "(नए टैब में खुलती है)",
+  "resources.listen": "सुनें",
+  "resources.stop": "रोकें",
+  "resources.translationNote": "इस विवरण का स्वचालित अनुवाद, अभी समीक्षा नहीं हुई।",
+  "resources.sourceLanguage": "मूल वेबसाइटें शायद केवल अंग्रेज़ी में हों।",
+  "resources.analysisPending":
+    "वेबसाइट जाँच (Advance Labs): अभी नहीं हुई। मंज़ूरी आपकी देखभाल के लिए चिकित्सक का निर्णय है, वेबसाइट की रेटिंग नहीं।",
 
   "checkin.title": "आइए एक-एक कदम करके चलें।",
   "checkin.intro":

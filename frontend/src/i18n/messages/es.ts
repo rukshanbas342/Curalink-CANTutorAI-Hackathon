@@ -14,6 +14,10 @@ export const es: Messages = {
   "role.group": "Experiencia de demostración",
   "role.doctor": "Vista del médico",
   "role.patient": "Vista del paciente",
+  "role.demoBadge": "Demostración ficticia",
+  "update.title": "Actualización de la cita",
+  "update.view": "Ver mis citas",
+  "update.announce": "Actualización de la cita: {clinician}, {status}.",
   "lang.label": "Idioma",
   "lang.changed": "Idioma cambiado a español",
   "common.close": "Cerrar",
@@ -86,6 +90,18 @@ export const es: Messages = {
     "Use los datos de contacto de sus documentos de alta reales. Ante dificultad para respirar repentina o grave, llame al 911.",
   "plan.tryCheckin": "Iniciar un control de salud",
   "plan.listen": "Escuchar el resumen de alta",
+  "resources.title": "Recursos de salud confiables",
+  "resources.intro":
+    "Sitios públicos que su equipo de atención aprobó para usted. Complementan sus instrucciones de alta, pero no las reemplazan.",
+  "resources.approvedBy": "Aprobado por {name} · demostración",
+  "resources.open": "Abrir el sitio original",
+  "resources.newTab": "(se abre en una pestaña nueva)",
+  "resources.listen": "Escuchar",
+  "resources.stop": "Detener",
+  "resources.translationNote": "Traducción automática de esta descripción, aún sin revisar.",
+  "resources.sourceLanguage": "Es posible que los sitios originales solo estén en inglés.",
+  "resources.analysisPending":
+    "Revisión del sitio (Advance Labs): aún no realizada. La aprobación es un criterio clínico para su atención, no una calificación del sitio web.",
 
   "checkin.title": "Vamos paso a paso.",
   "checkin.intro":

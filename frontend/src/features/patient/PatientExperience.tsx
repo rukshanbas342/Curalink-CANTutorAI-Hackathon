@@ -21,6 +21,8 @@ import {
   type AppointmentService,
 } from "../../lib/appointmentService";
 import { useDemoAccount } from "../../lib/demoAccount";
+import { decidedSince, snapshot, type StatusSnapshot } from "../../lib/appointmentUpdates";
+import { useLiveRefresh } from "../../lib/useLiveRefresh";
 import type { DirectoryDoctor } from "../../lib/doctorDirectory";
 import { demoDocumentService, type DocumentService } from "../../lib/documentService";
 import { usePersistentState } from "../../lib/usePersistentState";
@@ -107,15 +109,26 @@ function PatientApp({
   const [appointmentsError, setAppointmentsError] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [announcement, setAnnouncement] = useState("");
+  // Requests a clinician decided since the patient last looked (shown as a banner).
+  const [updates, setUpdates] = useState<Appointment[]>([]);
+  const knownStatus = useRef<StatusSnapshot | null>(null);
 
   // Ignore answers from a service that has since been replaced (sign-in or sign-out).
   const activeService = useRef(appointmentService);
   activeService.current = appointmentService;
+  useEffect(() => {
+    knownStatus.current = null; // New account or service: don't announce its existing history.
+    setUpdates([]);
+  }, [appointmentService]);
   const refreshAppointments = useCallback(() => {
     const service = appointmentService;
     service.list().then(
       (list) => {
         if (activeService.current !== service) return;
+        const decided = decidedSince(knownStatus.current, list);
+        if (decided.length)
+          setUpdates((u) => [...decided, ...u.filter((x) => !decided.some((d) => d.id === x.id))]);
+        knownStatus.current = snapshot(list);
         setAppointments(list);
         setAppointmentsError(false);
       },
@@ -131,6 +144,33 @@ function PatientApp({
   useEffect(() => {
     if (view === "appointments" && appointmentService.connected) refreshAppointments();
   }, [view]);
+  // Clinician decisions arrive from another device: keep the clinic's answers fresh.
+  useLiveRefresh(refreshAppointments, { enabled: !!appointmentService.connected });
+  useEffect(() => {
+    const latest = updates[0];
+    if (latest)
+      setAnnouncement(
+        t("update.announce", { clinician: latest.clinician, status: t(`status.${latest.status}`) }),
+      );
+  }, [updates]);
+
+  // Save the interface language on the signed-in patient's profile (the backend stores
+  // en, fr and ta; other interface languages stay a preference of this browser).
+  const savedLanguage = useRef<string | null>(null);
+  useEffect(() => {
+    savedLanguage.current = patientAccount?.preferredLanguage ?? null;
+  }, [patientAccount?.id]);
+  useEffect(() => {
+    if (!supabase || !patientAccount || !["en", "fr", "ta"].includes(language)) return;
+    if (savedLanguage.current === language) return;
+    void supabase
+      .from("profiles")
+      .update({ preferred_language: language })
+      .eq("id", patientAccount.id)
+      .then(({ error }) => {
+        if (!error) savedLanguage.current = language;
+      });
+  }, [language, patientAccount?.id]);
 
   const navigate = (next: PatientView, tab?: AppointmentTab) => {
     if (tab) setApptTab(tab);
@@ -214,15 +254,19 @@ function PatientApp({
                 localizedName: code === language ? undefined : nameOf(code),
               }))}
             />
-            <RoleSwitch
-              role="Patient"
-              onChange={onRoleChange}
-              labels={{
-                group: t("role.group"),
-                Doctor: t("role.doctor"),
-                Patient: t("role.patient"),
-              }}
-            />
+            {/* The view switch is a fictional-demo tool only: hidden for a signed-in account. */}
+            {!demoAccount.account && (
+              <RoleSwitch
+                role="Patient"
+                onChange={onRoleChange}
+                labels={{
+                  group: t("role.group"),
+                  Doctor: t("role.doctor"),
+                  Patient: t("role.patient"),
+                  demo: t("role.demoBadge"),
+                }}
+              />
+            )}
           </div>
         </div>
         <nav
@@ -257,9 +301,46 @@ function PatientApp({
         className="max-w-5xl mx-auto px-4 py-5 md:p-6 pb-28 outline-none"
       >
         <h1 className="text-2xl font-semibold tracking-tight mb-4">
-          {t("app.greeting", { name: "Margaret" })}
+          {t("app.greeting", { name: patientAccount?.name.split(" ")[0] || "Margaret" })}
           <span className="text-teal-700">.</span>
         </h1>
+        {updates.length > 0 && (
+          <section
+            aria-labelledby="appointment-updates"
+            className="mb-4 rounded-xl border border-teal-200 bg-[#edf8f4] p-4"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <h2 id="appointment-updates" className="font-semibold text-teal-900">
+                {t("update.title")}
+              </h2>
+              <button
+                onClick={() => setUpdates([])}
+                className="min-h-11 px-3 rounded-lg text-sm text-teal-900 hover:bg-white cursor-pointer"
+              >
+                {t("common.close")}
+              </button>
+            </div>
+            <ul className="mt-1 space-y-2">
+              {updates.map((a) => (
+                <li key={a.id} className="text-sm leading-6">
+                  <span className="font-medium">
+                    {a.clinician} · {t(`status.${a.status}`)}
+                  </span>
+                  <span className="block text-slate-700">{t(`status.${a.status}Message`)}</span>
+                </li>
+              ))}
+            </ul>
+            <button
+              onClick={() => {
+                setUpdates([]);
+                navigate("appointments", "mine");
+              }}
+              className="mt-2 min-h-11 px-3 rounded-lg text-sm font-medium text-teal-900 underline cursor-pointer"
+            >
+              {t("update.view")}
+            </button>
+          </section>
+        )}
 
         {view === "home" && (
           <HomePage

@@ -32,6 +32,14 @@ export const doctors = [
       "https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=400&h=480&fit=crop&crop=faces",
     language: "English · French",
   },
+  {
+    // Fictional. No portrait: the card shows the illustrated placeholder.
+    name: "Dr. Kavitha Raman",
+    specialty: "Internal medicine",
+    initials: "KR",
+    image: "",
+    language: "English · Tamil",
+  },
 ];
 
 export type Doctor = (typeof doctors)[number];

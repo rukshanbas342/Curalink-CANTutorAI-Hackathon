@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Lang } from './followup'
 
-export type AudioSource = 'elevenlabs' | 'mac-voice' | 'none'
+export type AudioSource = 'elevenlabs' | 'openai' | 'mac-voice' | 'none'
 
 // ElevenLabs premade voice used in their quickstart docs; override with ELEVENLABS_VOICE_ID.
 const DEFAULT_VOICE_ID = 'JBFqnCBsd6RMkjVDRZzb'
@@ -45,9 +45,42 @@ async function elevenLabs(text: string, key: string, slow: boolean): Promise<Buf
       signal: AbortSignal.timeout(15000),
     },
   )
-  if (res.status === 401) throw new Error('ELEVENLABS_API_KEY was rejected (401). Check the key in Configure.')
+  if (res.status === 401) {
+    const body = await res.text()
+    throw new Error(
+      body.includes('quota_exceeded')
+        ? 'ElevenLabs is out of credits for this month.'
+        : 'ELEVENLABS_API_KEY was rejected (401). Check the key in Configure.',
+    )
+  }
   if (!res.ok) throw new Error(`ElevenLabs returned ${res.status}.`)
   return Buffer.from(await res.arrayBuffer())
+}
+
+/** Backup natural voice (speaks Tamil too) when ElevenLabs is missing or out of credits. */
+async function openAI(text: string, key: string, slow: boolean): Promise<Buffer> {
+  const res = await fetch('https://api.openai.com/v1/audio/speech', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      model: process.env.OPENAI_TTS_MODEL?.trim() || 'gpt-4o-mini-tts',
+      voice: process.env.OPENAI_TTS_VOICE?.trim() || 'coral',
+      input: text,
+      instructions: 'Speak clearly, warmly and a little slowly, like a nurse, in the language the text is written in, with native pronunciation.',
+      response_format: 'mp3',
+      speed: slow ? 0.85 : 1,
+    }),
+    signal: AbortSignal.timeout(15000),
+  })
+  if (!res.ok) throw new Error(`OpenAI voice returned ${res.status}.`)
+  return Buffer.from(await res.arrayBuffer())
+}
+
+function play(mp3: Buffer) {
+  audioDir ??= mkdtempSync(join(tmpdir(), 'curalink-audio-'))
+  const file = join(audioDir, `speech-${Date.now()}.mp3`)
+  writeFileSync(file, mp3)
+  player = spawn('/usr/bin/afplay', [file], { stdio: 'ignore' })
 }
 
 function macVoice(lang: string): string | null {
@@ -73,15 +106,21 @@ export async function speak(text: string, lang: Lang | string, slow = false): Pr
   const key = process.env.ELEVENLABS_API_KEY?.trim()
   if (key) {
     try {
-      const mp3 = await elevenLabs(text, key, slow)
-      audioDir ??= mkdtempSync(join(tmpdir(), 'curalink-audio-'))
-      const file = join(audioDir, `speech-${Date.now()}.mp3`)
-      writeFileSync(file, mp3)
-      player = spawn('/usr/bin/afplay', [file], { stdio: 'ignore' })
+      play(await elevenLabs(text, key, slow))
       return { audio: 'elevenlabs' }
     } catch (error) {
       note = (error as Error).message
       console.error(`ElevenLabs failed, falling back: ${note}`)
+    }
+  }
+  const openAIKey = process.env.OPENAI_API_KEY?.trim()
+  if (openAIKey) {
+    try {
+      play(await openAI(text, openAIKey, slow))
+      return { audio: 'openai', note }
+    } catch (error) {
+      note = (error as Error).message
+      console.error(`OpenAI voice failed, falling back: ${note}`)
     }
   }
   const voice = macVoice(lang)

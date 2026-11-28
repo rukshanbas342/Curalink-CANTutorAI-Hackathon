@@ -30,7 +30,7 @@ export function loadLocalKeys() {
     }
   }
   const same = (...keys: string[]) => Object.fromEntries(keys.map((k) => [k, k]))
-  load(join(ROOT, '..', 'frontend', '.env.local'), same('ELEVENLABS_API_KEY', 'ELEVENLABS_VOICE_ID'))
+  load(join(ROOT, '..', 'frontend', '.env.local'), same('ELEVENLABS_API_KEY', 'ELEVENLABS_VOICE_ID', 'OPENAI_API_KEY'))
   if (process.env.CURALINK_BACKEND === 'local') return
   load(join(ROOT, '.env.local'), same('CURALINK_PATIENT_EMAIL', 'CURALINK_PATIENT_PASSWORD'))
   load(join(ROOT, '..', 'frontend', '.env'), {

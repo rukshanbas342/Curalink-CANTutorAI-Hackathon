@@ -149,7 +149,12 @@ server.registerTool('list_alerts', { ...meta('list_alerts'), inputSchema: {} }, 
 // ---- Follow-up instructions and appointment requests -------------------------------------
 
 const language = z.enum(['ta', 'en', 'fr'])
-const audioLabel = { elevenlabs: 'Playing · ElevenLabs', 'mac-voice': 'Playing · Mac voice', none: 'Text only' }
+const audioLabel = {
+  elevenlabs: 'Playing · ElevenLabs',
+  openai: 'Playing · OpenAI voice',
+  'mac-voice': 'Playing · Mac voice',
+  none: 'Text only',
+}
 
 server.registerTool(
   'read_follow_up',

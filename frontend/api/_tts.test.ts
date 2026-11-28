@@ -7,6 +7,7 @@ const realFetch = globalThis.fetch;
 afterEach(() => {
   globalThis.fetch = realFetch;
   delete process.env.ELEVENLABS_API_KEY;
+  delete process.env.OPENAI_API_KEY;
 });
 
 const request = (body: unknown, headers: Record<string, string> = {}) =>
@@ -54,4 +55,20 @@ test("reports ElevenLabs errors without leaking details", async () => {
   const res = await POST(request({ text: "Hi" }));
   assert.equal(res.status, 502);
   assert.ok(!(await res.text()).includes("test-key"));
+});
+
+test("uses the OpenAI voice when ElevenLabs is out of credits", async () => {
+  process.env.ELEVENLABS_API_KEY = "test-key";
+  process.env.OPENAI_API_KEY = "openai-key";
+  const called: string[] = [];
+  globalThis.fetch = (async (url: string) => {
+    called.push(new URL(url).host);
+    return new URL(url).host === "api.elevenlabs.io"
+      ? new Response('{"detail":{"code":"quota_exceeded"}}', { status: 401 })
+      : new Response(new Uint8Array([9]), { headers: { "content-type": "audio/mpeg" } });
+  }) as typeof fetch;
+  const res = await POST(request({ text: "வணக்கம்" }));
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("x-voice"), "openai");
+  assert.deepEqual(called, ["api.elevenlabs.io", "api.openai.com"]);
 });

@@ -16,9 +16,41 @@ const error = (status: number, message: string) =>
     headers: { "content-type": "application/json" },
   });
 
+/**
+ * Backup voice when ElevenLabs is missing, out of credits or down: OpenAI text to speech, which
+ * also speaks Tamil. Uses OPENAI_API_KEY (optionally OPENAI_TTS_MODEL / OPENAI_TTS_VOICE).
+ */
+async function openAIVoice(text: string, speed: number): Promise<Response | null> {
+  const key = process.env.OPENAI_API_KEY?.trim();
+  if (!key) return null;
+  try {
+    const res = await fetch("https://api.openai.com/v1/audio/speech", {
+      method: "POST",
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        model: process.env.OPENAI_TTS_MODEL?.trim() || "gpt-4o-mini-tts",
+        voice: process.env.OPENAI_TTS_VOICE?.trim() || "coral",
+        input: text,
+        instructions:
+          "Speak clearly, warmly and a little slowly, like a nurse, in the language the text is written in, with native pronunciation.",
+        response_format: "mp3",
+        speed,
+      }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!res.ok) return null;
+    return new Response(res.body, {
+      headers: { "content-type": "audio/mpeg", "cache-control": "no-store", "x-voice": "openai" },
+    });
+  } catch {
+    return null;
+  }
+}
+
 export async function POST(request: Request): Promise<Response> {
   const key = process.env.ELEVENLABS_API_KEY?.trim();
-  if (!key) return error(503, "Text to speech is not configured.");
+  if (!key && !process.env.OPENAI_API_KEY?.trim())
+    return error(503, "Text to speech is not configured.");
 
   // Light protection against other sites spending our credits. Not a security boundary.
   const origin = request.headers.get("origin");
@@ -35,6 +67,8 @@ export async function POST(request: Request): Promise<Response> {
   if (!text) return error(400, "text is required.");
   if (text.length > MAX_CHARS) return error(413, `text must be at most ${MAX_CHARS} characters.`);
   const speed = Math.min(1.2, Math.max(0.7, Number(body.rate) || 1));
+
+  if (!key) return (await openAIVoice(text, speed)) ?? error(502, "Text to speech failed.");
 
   const voice = process.env.ELEVENLABS_VOICE_ID?.trim() || DEFAULT_VOICE_ID;
   let upstream: Response;
@@ -53,9 +87,13 @@ export async function POST(request: Request): Promise<Response> {
       },
     );
   } catch {
-    return error(504, "Text to speech timed out.");
+    return (await openAIVoice(text, speed)) ?? error(504, "Text to speech timed out.");
   }
-  if (!upstream.ok) return error(502, `Text to speech failed (${upstream.status}).`);
+  // Out of credits (401 quota_exceeded), rate limited or down: try the backup voice.
+  if (!upstream.ok)
+    return (
+      (await openAIVoice(text, speed)) ?? error(502, `Text to speech failed (${upstream.status}).`)
+    );
   return new Response(upstream.body, {
     headers: { "content-type": "audio/mpeg", "cache-control": "no-store" },
   });

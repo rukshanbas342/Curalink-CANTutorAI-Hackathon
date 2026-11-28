@@ -1,0 +1,20 @@
+{
+  "name": "curalink-supabase",
+  "private": true,
+  "type": "module",
+  "description": "CuraLink database migrations, local verification and demo seeding.",
+  "scripts": {
+    "test": "node tests/run-local.mjs",
+    "seed:demo": "node scripts/seed-demo.mjs"
+  },
+  "devDependencies": {
+    "embedded-postgres": "17.12.0-beta.19",
+    "pg": "8.23.1"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@embedded-postgres/darwin-arm64",
+      "@embedded-postgres/linux-x64"
+    ]
+  }
+}

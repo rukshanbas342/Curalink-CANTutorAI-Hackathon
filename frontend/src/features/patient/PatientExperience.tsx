@@ -33,7 +33,7 @@ import {
 } from "../../i18n/voiceLanguages";
 import { supabase } from "../../lib/supabase";
 import { createSupabaseAppointmentService } from "../../lib/supabaseAppointmentService";
-import { onDeviceVoiceOS } from "../../lib/voice-os/intents";
+import { connectedVoiceOS } from "../../lib/voice-os/connected";
 import type { VoiceOSAdapter } from "../../lib/voice-os/types";
 import { useVoiceAssistant } from "../../lib/voice-os/useVoiceAssistant";
 import type { Role } from "../../types";
@@ -78,7 +78,7 @@ function PatientApp({
   onCheckIn,
   onRoleChange,
   reviewed,
-  voiceOS = onDeviceVoiceOS,
+  voiceOS = connectedVoiceOS,
   appointmentService: injectedAppointmentService,
   documentService = demoDocumentService,
 }: PatientExperienceProps) {
